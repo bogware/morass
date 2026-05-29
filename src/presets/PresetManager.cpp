@@ -14,6 +14,8 @@ PresetManager::PresetManager (juce::AudioProcessor& processor,
     auto dir = getUserPresetDirectory();
     if (! dir.exists())
         dir.createDirectory();
+
+    refreshUserPresets();
 }
 
 juce::File PresetManager::getUserPresetDirectory()
@@ -24,7 +26,7 @@ juce::File PresetManager::getUserPresetDirectory()
                .getChildFile ("Presets");
 }
 
-juce::Array<juce::File> PresetManager::getUserPresetFiles() const
+juce::Array<juce::File> PresetManager::scanUserPresetFiles() const
 {
     juce::Array<juce::File> files;
     getUserPresetDirectory().findChildFiles (files, juce::File::findFiles, false,
@@ -33,6 +35,11 @@ juce::Array<juce::File> PresetManager::getUserPresetFiles() const
                [] (const juce::File& a, const juce::File& b)
                { return a.getFileNameWithoutExtension().compareIgnoreCase (b.getFileNameWithoutExtension()) < 0; });
     return files;
+}
+
+void PresetManager::refreshUserPresets()
+{
+    cachedUserFiles = scanUserPresetFiles();
 }
 
 int PresetManager::getNumPresets() const
@@ -216,6 +223,7 @@ bool PresetManager::saveUserPreset (const juce::String& name, const juce::String
     if (exportPreset (file, name, category, notes))
     {
         currentInfo = { name, category, {}, "User", notes, {} };
+        refreshUserPresets();
         return true;
     }
     return false;
@@ -225,7 +233,12 @@ bool PresetManager::deleteUserPreset (const juce::String& name)
 {
     auto file = getUserPresetDirectory()
                     .getChildFile (juce::File::createLegalFileName (name) + presetExtension);
-    return file.existsAsFile() && file.deleteFile();
+    if (file.existsAsFile() && file.deleteFile())
+    {
+        refreshUserPresets();
+        return true;
+    }
+    return false;
 }
 
 bool PresetManager::applyStateFromFile (const juce::File& file, Preset& metadataOut)
@@ -277,6 +290,7 @@ int PresetManager::importPreset (const juce::File& file, bool copyToLibrary)
         if (file != dest)
             file.copyFileTo (dest);
 
+        refreshUserPresets();
         const int idx = getAllPresetNames().indexOf (dest.getFileNameWithoutExtension());
         currentInfo = meta;
         if (idx >= 0)

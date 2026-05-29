@@ -166,8 +166,17 @@ public:
 
     void process (juce::dsp::AudioBlock<float> block)
     {
+        if (wetMix <= 0.0f)
+            return;   // fully dry — leave the block untouched, skip the engine.
+
         const auto numCh = (int) block.getNumChannels();
         const auto numSamples = (int) block.getNumSamples();
+
+        // Safety net for hosts that exceed the prepared block size.
+        if (numSamples > dryBuffer.getNumSamples() || numCh > dryBuffer.getNumChannels())
+            dryBuffer.setSize (juce::jmax (numCh, dryBuffer.getNumChannels()),
+                               juce::jmax (numSamples, dryBuffer.getNumSamples()),
+                               false, false, true);
 
         // Keep the dry signal for the final mix.
         for (int ch = 0; ch < numCh; ++ch)

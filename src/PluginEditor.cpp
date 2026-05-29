@@ -308,6 +308,7 @@ void VocalForgeAudioProcessorEditor::stepPreset (int direction)
 void VocalForgeAudioProcessorEditor::showPresetMenu()
 {
     auto& pm = processorRef.getPresetManager();
+    pm.refreshUserPresets();   // pick up any externally added/removed user presets
     const int current = pm.getCurrentPresetIndex();
 
     juce::PopupMenu menu;

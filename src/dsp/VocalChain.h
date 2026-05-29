@@ -146,6 +146,7 @@ private:
     // Dynamic-EQ band detectors (side-chain band-pass) + smoothed reduction.
     juce::dsp::StateVariableTPTFilter<float> lowMidDetector, presenceDetector;
     float lowMidDynEnv = 0.0f, presenceDynEnv = 0.0f;
+    float lowMidDynAppliedGain = 1.0e9f, presenceDynAppliedGain = 1.0e9f; // sentinel
     juce::AudioBuffer<float> detectScratch;
 
     // Metering — ballistics state lives on the audio thread; the atomics are the

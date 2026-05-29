@@ -1,4 +1,5 @@
 #include "dsp/VocalChain.h"
+#include "dsp/CoefficientUtils.h"
 
 namespace vf
 {
@@ -59,6 +60,7 @@ void VocalChain::prepare (const juce::dsp::ProcessSpec& spec)
         det->setResonance (0.7f);
     }
     lowMidDynEnv = presenceDynEnv = 0.0f;
+    lowMidDynAppliedGain = presenceDynAppliedGain = 1.0e9f;
     detectScratch.setSize ((int) numChannels, (int) maxBlock);
 
     filtersDirty = true;
@@ -96,6 +98,7 @@ void VocalChain::reset()
     lowMidDetector.reset();
     presenceDetector.reset();
     lowMidDynEnv = presenceDynEnv = 0.0f;
+    lowMidDynAppliedGain = presenceDynAppliedGain = 1.0e9f;
 }
 
 int VocalChain::getLatencySamples() const
@@ -172,19 +175,23 @@ void VocalChain::updateFilterCoefficients()
     if (! filtersDirty)
         return;
 
+    using AC = juce::dsp::IIR::ArrayCoefficients<float>;
     const auto toGain = [] (float dB) { return juce::Decibels::decibelsToGain (dB); };
 
-    *highpass.state = *Coefficients::makeHighPass (sampleRate, settings.hpFreq);
-    *lowShelf.state = *Coefficients::makeLowShelf (sampleRate, settings.lowShelfFreq,
-                                                   0.707f, toGain (settings.lowShelfGainDb));
-    *lowMid.state   = *Coefficients::makePeakFilter (sampleRate, settings.lowMidFreq,
-                                                     settings.lowMidQ, toGain (settings.lowMidGainDb));
-    *presence.state = *Coefficients::makePeakFilter (sampleRate, settings.presenceFreq,
-                                                     settings.presenceQ, toGain (settings.presenceGainDb));
-    *air.state      = *Coefficients::makeHighShelf (sampleRate, settings.airFreq,
-                                                    0.707f, toGain (settings.airGainDb));
+    dsp::assignBiquad (highpass.state, AC::makeHighPass (sampleRate, settings.hpFreq));
+    dsp::assignBiquad (lowShelf.state, AC::makeLowShelf (sampleRate, settings.lowShelfFreq,
+                                                         0.707f, toGain (settings.lowShelfGainDb)));
+    dsp::assignBiquad (lowMid.state, AC::makePeakFilter (sampleRate, settings.lowMidFreq,
+                                                         settings.lowMidQ, toGain (settings.lowMidGainDb)));
+    dsp::assignBiquad (presence.state, AC::makePeakFilter (sampleRate, settings.presenceFreq,
+                                                           settings.presenceQ, toGain (settings.presenceGainDb)));
+    dsp::assignBiquad (air.state, AC::makeHighShelf (sampleRate, settings.airFreq,
+                                                     0.707f, toGain (settings.airGainDb)));
 
     filtersDirty = false;
+
+    // Force the dynamic bells to recompute against the new static gains.
+    lowMidDynAppliedGain = presenceDynAppliedGain = 1.0e9f;
 }
 
 void VocalChain::process (juce::dsp::AudioBlock<float> block)
@@ -220,20 +227,33 @@ void VocalChain::process (juce::dsp::AudioBlock<float> block)
         encodeMidSide (block);
 
     // Dynamic EQ: override the bell gains from each band's side-chain level.
+    // Coefficients are written in place (no allocation) and only recomputed when
+    // the effective gain actually moves, so the audio thread stays alloc-free.
+    using AC = juce::dsp::IIR::ArrayCoefficients<float>;
     const auto toGain = [] (float dB) { return juce::Decibels::decibelsToGain (dB); };
     if (settings.lowMidDyn)
     {
         const float r = computeDynamicReduction (lowMidDetector, lowMidDynEnv, settings.lowMidFreq,
                                                   settings.lowMidDynThreshDb, settings.lowMidDynRangeDb, block);
-        *lowMid.state = *Coefficients::makePeakFilter (sampleRate, settings.lowMidFreq,
-                                                       settings.lowMidQ, toGain (settings.lowMidGainDb - r));
+        const float g = settings.lowMidGainDb - r;
+        if (std::abs (g - lowMidDynAppliedGain) > 0.05f)
+        {
+            dsp::assignBiquad (lowMid.state, AC::makePeakFilter (sampleRate, settings.lowMidFreq,
+                                                                 settings.lowMidQ, toGain (g)));
+            lowMidDynAppliedGain = g;
+        }
     }
     if (settings.presenceDyn)
     {
         const float r = computeDynamicReduction (presenceDetector, presenceDynEnv, settings.presenceFreq,
                                                   settings.presenceDynThreshDb, settings.presenceDynRangeDb, block);
-        *presence.state = *Coefficients::makePeakFilter (sampleRate, settings.presenceFreq,
-                                                         settings.presenceQ, toGain (settings.presenceGainDb - r));
+        const float g = settings.presenceGainDb - r;
+        if (std::abs (g - presenceDynAppliedGain) > 0.05f)
+        {
+            dsp::assignBiquad (presence.state, AC::makePeakFilter (sampleRate, settings.presenceFreq,
+                                                                   settings.presenceQ, toGain (g)));
+            presenceDynAppliedGain = g;
+        }
     }
 
     lowShelf.process (context);
@@ -290,6 +310,13 @@ float VocalChain::computeDynamicReduction (juce::dsp::StateVariableTPTFilter<flo
 {
     const auto numCh = (int) block.getNumChannels();
     const auto numSamples = (int) block.getNumSamples();
+
+    // Safety net: if a host ever exceeds the prepared block size, grow the
+    // scratch buffer rather than writing out of bounds.
+    if (numSamples > detectScratch.getNumSamples() || numCh > detectScratch.getNumChannels())
+        detectScratch.setSize (juce::jmax (numCh, detectScratch.getNumChannels()),
+                               juce::jmax (numSamples, detectScratch.getNumSamples()),
+                               false, false, true);
 
     // Side-chain: band-pass a copy of the signal and measure its level.
     for (int ch = 0; ch < numCh; ++ch)

@@ -8,6 +8,7 @@
 */
 
 #include "dsp/VocalChain.h"
+#include "dsp/CoefficientUtils.h"
 #include <juce_dsp/juce_dsp.h>
 
 #include <iostream>
@@ -17,7 +18,7 @@ namespace
 {
     int failures = 0;
 
-    void check (bool condition, const char* message)
+    void check (bool condition, const juce::String& message)
     {
         if (! condition)
         {
@@ -165,6 +166,38 @@ int main()
             juce::dsp::AudioBlock<float> b (buffer);
             chain.process (b);
             check (bufferIsFinite (buffer), "studio modules produced non-finite output on silence");
+        }
+    }
+
+    // --- 2d. Allocation-free coefficient writer matches JUCE's reference ------
+    {
+        using C  = juce::dsp::IIR::Coefficients<float>;
+        using AC = juce::dsp::IIR::ArrayCoefficients<float>;
+
+        struct Case { const char* name; std::array<float, 6> arr; C::Ptr ref; };
+        std::array<Case, 4> cases {{
+            { "peak",      AC::makePeakFilter (48000.0, 1000.0f, 0.7f, 2.0f),
+                           C::makePeakFilter (48000.0, 1000.0f, 0.7f, 2.0f) },
+            { "lowShelf",  AC::makeLowShelf  (48000.0, 120.0f, 0.707f, 1.5f),
+                           C::makeLowShelf  (48000.0, 120.0f, 0.707f, 1.5f) },
+            { "highShelf", AC::makeHighShelf (48000.0, 10000.0f, 0.707f, 0.5f),
+                           C::makeHighShelf (48000.0, 10000.0f, 0.707f, 0.5f) },
+            { "highPass",  AC::makeHighPass  (48000.0, 80.0f),
+                           C::makeHighPass  (48000.0, 80.0f) },
+        }};
+
+        for (auto& c : cases)
+        {
+            // First call (unsized) then a second (in-place) call must both match.
+            C::Ptr state = new C();
+            vf::dsp::assignBiquad (state, c.arr);
+            vf::dsp::assignBiquad (state, c.arr);   // exercises the in-place path
+
+            check (state->coefficients.size() == c.ref->coefficients.size(),
+                   juce::String ("assignBiquad size mismatch for ") + c.name);
+            for (int i = 0; i < c.ref->coefficients.size(); ++i)
+                check (std::abs (state->coefficients[i] - c.ref->coefficients[i]) < 1.0e-5f,
+                       juce::String ("assignBiquad coefficient mismatch for ") + c.name);
         }
     }
 

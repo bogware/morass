@@ -1,6 +1,7 @@
 #pragma once
 
 #include <juce_dsp/juce_dsp.h>
+#include "dsp/CoefficientUtils.h"
 #include <array>
 #include <vector>
 
@@ -86,6 +87,9 @@ public:
     void process (juce::dsp::AudioBlock<float> block)
     {
         updateCoefficients();
+        if (! active)
+            return;   // Neutral->Neutral or amount 0: nothing to do.
+
         juce::dsp::ProcessContextReplacing<float> ctx (block);
         for (auto& f : filters)
             f.process (ctx);
@@ -95,16 +99,17 @@ private:
     using Filter = juce::dsp::IIR::Filter<float>;
     using Coefs  = juce::dsp::IIR::Coefficients<float>;
     using StereoFilter = juce::dsp::ProcessorDuplicator<Filter, Coefs>;
+    using AC = juce::dsp::IIR::ArrayCoefficients<float>;
 
-    Coefs::Ptr makeCoefficients (const MicBand& b) const
+    std::array<float, 6> arrayFor (const MicBand& b) const
     {
         const float g = juce::Decibels::decibelsToGain (b.gainDb);
         switch (b.type)
         {
-            case MicBand::LowShelf:  return Coefs::makeLowShelf  (sampleRate, b.freq, b.q, g);
-            case MicBand::HighShelf: return Coefs::makeHighShelf (sampleRate, b.freq, b.q, g);
+            case MicBand::LowShelf:  return AC::makeLowShelf  (sampleRate, b.freq, b.q, g);
+            case MicBand::HighShelf: return AC::makeHighShelf (sampleRate, b.freq, b.q, g);
             case MicBand::Peak:
-            default:                 return Coefs::makePeakFilter (sampleRate, b.freq, b.q, g);
+            default:                 return AC::makePeakFilter (sampleRate, b.freq, b.q, g);
         }
     }
 
@@ -114,27 +119,32 @@ private:
             return;
 
         const auto& models = getMicModels();
-        std::vector<MicBand> net;
+        std::array<MicBand, 8> net;     // fixed storage — no allocation
+        int count = 0;
 
         const auto addBands = [&] (int idx, float sign)
         {
             if (idx > 0 && idx < (int) models.size())
                 for (auto b : models[(size_t) idx].bands)
-                {
-                    b.gainDb *= sign * amt;
-                    net.push_back (b);
-                }
+                    if (count < (int) net.size())
+                    {
+                        b.gainDb *= sign * amt;
+                        net[(size_t) count++] = b;
+                    }
         };
         addBands (tgt, +1.0f);
         addBands (src, -1.0f);
 
-        for (size_t i = 0; i < filters.size(); ++i)
+        for (int i = 0; i < (int) filters.size(); ++i)
         {
-            if (i < net.size())
-                *filters[i].state = *makeCoefficients (net[i]);
+            if (i < count)
+                dsp::assignBiquad (filters[(size_t) i].state, arrayFor (net[(size_t) i]));
             else
-                *filters[i].state = *Coefs::makePeakFilter (sampleRate, 1000.0f, 1.0f, 1.0f); // identity
+                dsp::assignBiquad (filters[(size_t) i].state,
+                                   AC::makePeakFilter (sampleRate, 1000.0f, 1.0f, 1.0f)); // identity
         }
+
+        active = count > 0;
         dirty = false;
     }
 
@@ -142,6 +152,7 @@ private:
     int src = 0, tgt = 0;
     float amt = 1.0f;
     bool dirty = true;
+    bool active = false;
     std::array<StereoFilter, 8> filters;
 };
 } // namespace vf::dsp

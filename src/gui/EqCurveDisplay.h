@@ -30,7 +30,23 @@ public:
         };
     }
 
-    void refresh() { repaint(); }
+    /** Repaints only when a parameter the curve depends on has changed, so an
+        idle editor doesn't burn GUI CPU redrawing an unchanging curve. */
+    void refresh()
+    {
+        float sum = 0.0f;
+        for (auto* id : { vf::id::hpFreq, vf::id::lowShelfFreq, vf::id::lowShelfGain,
+                          vf::id::lowMidFreq, vf::id::lowMidGain, vf::id::lowMidQ,
+                          vf::id::presenceFreq, vf::id::presenceGain, vf::id::presenceQ,
+                          vf::id::airFreq, vf::id::airGain })
+            sum += getVal (id);
+
+        if (sum != lastParamSum)
+        {
+            lastParamSum = sum;
+            repaint();
+        }
+    }
 
     void paint (juce::Graphics& g) override
     {
@@ -202,6 +218,7 @@ private:
     juce::AudioProcessorValueTreeState& apvts;
     std::vector<Node> nodes;
     int dragIndex = -1;
+    float lastParamSum = -1.0e9f;   // forces an initial paint
 
     static constexpr float minFreq = 20.0f;
     static constexpr float maxFreq = 20000.0f;

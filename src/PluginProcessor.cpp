@@ -60,6 +60,11 @@ void VocalForgeAudioProcessor::prepareToPlay (double sampleRate, int samplesPerB
 
     chain.prepare (spec);
     chain.reset();
+
+    // Report latency up front so the host compensates from the first block.
+    chain.setSettings (getChainSettings());
+    reportedLatency = chain.getLatencySamples();
+    setLatencySamples (reportedLatency);
 }
 
 vf::ChainSettings VocalForgeAudioProcessor::getChainSettings() const

@@ -83,17 +83,23 @@ public:
 
     static juce::File getUserPresetDirectory();
 
+    /** Re-scan the user preset directory from disk. Call after external changes;
+        save/delete/import refresh automatically. */
+    void refreshUserPresets();
+
 private:
     void applyPreset (const Preset& preset);
     bool applyStateFromFile (const juce::File& file, Preset& metadataOut);
     std::unique_ptr<juce::XmlElement> buildPresetXml (const juce::String& name,
                                                       const juce::String& category,
                                                       const juce::String& notes) const;
-    juce::Array<juce::File> getUserPresetFiles() const;
+    const juce::Array<juce::File>& getUserPresetFiles() const { return cachedUserFiles; }
+    juce::Array<juce::File> scanUserPresetFiles() const;
 
     juce::AudioProcessor& audioProcessor;
     juce::AudioProcessorValueTreeState& apvts;
     std::vector<Preset> factoryPresets;
+    juce::Array<juce::File> cachedUserFiles;   // cached directory scan
     int currentIndex = 0;
     Preset currentInfo;     // metadata of the currently loaded preset
 
