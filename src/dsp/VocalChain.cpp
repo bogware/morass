@@ -19,7 +19,9 @@ namespace
 
 void VocalChain::prepare (const juce::dsp::ProcessSpec& spec)
 {
-    sampleRate = spec.sampleRate;
+    sampleRate  = spec.sampleRate;
+    maxBlock    = spec.maximumBlockSize;
+    numChannels = spec.numChannels;
 
     for (auto* gain : { &inputGain, &makeupGain, &outputGain })
         gain->setRampDurationSeconds (0.02);
@@ -38,6 +40,21 @@ void VocalChain::prepare (const juce::dsp::ProcessSpec& spec)
     deEsser.prepare (spec);
     saturator.prepare (spec);
     reverb.prepare (spec);
+
+    using OS = juce::dsp::Oversampling<float>;
+    oversampler2x = std::make_unique<OS> (numChannels, 1, OS::filterHalfBandPolyphaseIIR);
+    oversampler4x = std::make_unique<OS> (numChannels, 2, OS::filterHalfBandPolyphaseIIR);
+    oversampler2x->initProcessing (maxBlock);
+    oversampler4x->initProcessing (maxBlock);
+
+    for (auto* det : { &lowMidDetector, &presenceDetector })
+    {
+        det->prepare (spec);
+        det->setType (juce::dsp::StateVariableTPTFilterType::bandpass);
+        det->setResonance (0.7f);
+    }
+    lowMidDynEnv = presenceDynEnv = 0.0f;
+    detectScratch.setSize ((int) numChannels, (int) maxBlock);
 
     filtersDirty = true;
     updateFilterCoefficients();
@@ -63,6 +80,22 @@ void VocalChain::reset()
     deEsser.reset();
     saturator.reset();
     reverb.reset();
+
+    if (oversampler2x) oversampler2x->reset();
+    if (oversampler4x) oversampler4x->reset();
+    lowMidDetector.reset();
+    presenceDetector.reset();
+    lowMidDynEnv = presenceDynEnv = 0.0f;
+}
+
+int VocalChain::getLatencySamples() const
+{
+    int latency = compressor.getLatencySamples();
+    if (settings.osQuality == 1 && oversampler2x != nullptr)
+        latency += (int) std::round (oversampler2x->getLatencyInSamples());
+    else if (settings.osQuality == 2 && oversampler4x != nullptr)
+        latency += (int) std::round (oversampler4x->getLatencyInSamples());
+    return latency;
 }
 
 void VocalChain::setSettings (const ChainSettings& newSettings)
@@ -76,9 +109,11 @@ void VocalChain::setSettings (const ChainSettings& newSettings)
         || newSettings.lowMidFreq   != settings.lowMidFreq
         || newSettings.lowMidGainDb != settings.lowMidGainDb
         || newSettings.lowMidQ      != settings.lowMidQ
+        || newSettings.lowMidDyn    != settings.lowMidDyn
         || newSettings.presenceFreq != settings.presenceFreq
         || newSettings.presenceGainDb != settings.presenceGainDb
         || newSettings.presenceQ    != settings.presenceQ
+        || newSettings.presenceDyn  != settings.presenceDyn
         || newSettings.airFreq      != settings.airFreq
         || newSettings.airGainDb    != settings.airGainDb;
 
@@ -89,10 +124,11 @@ void VocalChain::setSettings (const ChainSettings& newSettings)
     outputGain.setGainDecibels (settings.outputGainDb);
     makeupGain.setGainDecibels (settings.compMakeupDb);
 
-    compressor.setThreshold (settings.compThreshDb);
-    compressor.setRatio     (settings.compRatio);
-    compressor.setAttack    (settings.compAttackMs);
-    compressor.setRelease   (settings.compReleaseMs);
+    compressor.setThresholdDb (settings.compThreshDb);
+    compressor.setRatio       (settings.compRatio);
+    compressor.setAttackMs    (settings.compAttackMs);
+    compressor.setReleaseMs   (settings.compReleaseMs);
+    compressor.setLookaheadMs (settings.compLookaheadMs);
 
     deEsser.setFrequency   (settings.deEssFreq);
     deEsser.setThresholdDb (settings.deEssThreshDb);
@@ -101,14 +137,8 @@ void VocalChain::setSettings (const ChainSettings& newSettings)
     saturator.setDrive (settings.satDrive);
     saturator.setMix   (settings.satMix);
 
-    juce::Reverb::Parameters rp;
-    rp.wetLevel   = settings.reverbMix;
-    rp.dryLevel   = 1.0f - settings.reverbMix;
-    rp.roomSize   = settings.reverbSize;
-    rp.damping    = settings.reverbDamping;
-    rp.width      = settings.reverbWidth;
-    rp.freezeMode = 0.0f;
-    reverb.setParameters (rp);
+    reverb.setParameters (settings.reverbMix, settings.reverbSize, settings.reverbDamping,
+                          settings.reverbWidth, settings.reverbPredelayMs, settings.reverbAlgo);
 }
 
 void VocalChain::updateFilterCoefficients()
@@ -148,23 +178,49 @@ void VocalChain::process (juce::dsp::AudioBlock<float> block)
     const float inPeak = blockPeak (block);
 
     inputGain.process (context);
-
     highpass.process (context);
+
+    // Mid/Side encode: HP/EQ/comp/de-ess then run in the M/S domain.
+    const bool ms = settings.midSide && block.getNumChannels() == 2;
+    if (ms)
+        encodeMidSide (block);
+
+    // Dynamic EQ: override the bell gains from each band's side-chain level.
+    const auto toGain = [] (float dB) { return juce::Decibels::decibelsToGain (dB); };
+    if (settings.lowMidDyn)
+    {
+        const float r = computeDynamicReduction (lowMidDetector, lowMidDynEnv, settings.lowMidFreq,
+                                                  settings.lowMidDynThreshDb, settings.lowMidDynRangeDb, block);
+        *lowMid.state = *Coefficients::makePeakFilter (sampleRate, settings.lowMidFreq,
+                                                       settings.lowMidQ, toGain (settings.lowMidGainDb - r));
+    }
+    if (settings.presenceDyn)
+    {
+        const float r = computeDynamicReduction (presenceDetector, presenceDynEnv, settings.presenceFreq,
+                                                  settings.presenceDynThreshDb, settings.presenceDynRangeDb, block);
+        *presence.state = *Coefficients::makePeakFilter (sampleRate, settings.presenceFreq,
+                                                         settings.presenceQ, toGain (settings.presenceGainDb - r));
+    }
+
     lowShelf.process (context);
     lowMid.process (context);
     presence.process (context);
     air.process (context);
 
     const float preCompPeak = blockPeak (block);
-    compressor.process (context);
+    compressor.process (block);
     const float postCompPeak = blockPeak (block);
 
     makeupGain.process (context);
 
     deEsser.process (block);
-    saturator.process (block);
 
-    reverb.process (context);
+    if (ms)
+        decodeMidSide (block);
+
+    processSaturation (block);
+
+    reverb.process (block);
 
     outputGain.process (context);
 
@@ -190,5 +246,90 @@ void VocalChain::process (juce::dsp::AudioBlock<float> block)
     inLevelDb.store (ballIn);
     outLevelDb.store (ballOut);
     grDb.store (ballGR);
+}
+
+float VocalChain::computeDynamicReduction (juce::dsp::StateVariableTPTFilter<float>& detector,
+                                           float& env, float freq, float threshDb, float rangeDb,
+                                           juce::dsp::AudioBlock<float> block)
+{
+    const auto numCh = (int) block.getNumChannels();
+    const auto numSamples = (int) block.getNumSamples();
+
+    // Side-chain: band-pass a copy of the signal and measure its level.
+    for (int ch = 0; ch < numCh; ++ch)
+        detectScratch.copyFrom (ch, 0, block.getChannelPointer ((size_t) ch), numSamples);
+
+    detector.setCutoffFrequency (freq);
+
+    juce::dsp::AudioBlock<float> scratch (detectScratch);
+    auto sub = scratch.getSubsetChannelBlock (0, (size_t) numCh).getSubBlock (0, (size_t) numSamples);
+    juce::dsp::ProcessContextReplacing<float> ctx (sub);
+    detector.process (ctx);
+
+    float peak = 0.0f;
+    for (int ch = 0; ch < numCh; ++ch)
+    {
+        const auto* d = detectScratch.getReadPointer (ch);
+        for (int n = 0; n < numSamples; ++n)
+            peak = juce::jmax (peak, std::abs (d[n]));
+    }
+
+    const float levelDb = juce::Decibels::gainToDecibels (peak, -100.0f);
+    const float target = juce::jlimit (0.0f, rangeDb, levelDb - threshDb);
+
+    // Smooth across blocks (~60 ms) so the dynamic gain doesn't step.
+    const float coeff = std::exp (-((float) numSamples / (float) sampleRate) / 0.06f);
+    env = coeff * env + (1.0f - coeff) * target;
+    return env;
+}
+
+void VocalChain::processSaturation (juce::dsp::AudioBlock<float> block)
+{
+    switch (settings.osQuality)
+    {
+        case 1:
+        {
+            auto up = oversampler2x->processSamplesUp (block);
+            saturator.process (up);
+            oversampler2x->processSamplesDown (block);
+            break;
+        }
+        case 2:
+        {
+            auto up = oversampler4x->processSamplesUp (block);
+            saturator.process (up);
+            oversampler4x->processSamplesDown (block);
+            break;
+        }
+        default:
+            saturator.process (block);
+            break;
+    }
+}
+
+void VocalChain::encodeMidSide (juce::dsp::AudioBlock<float> block)
+{
+    auto* L = block.getChannelPointer (0);
+    auto* R = block.getChannelPointer (1);
+    for (size_t n = 0; n < block.getNumSamples(); ++n)
+    {
+        const float m = 0.5f * (L[n] + R[n]);
+        const float s = 0.5f * (L[n] - R[n]);
+        L[n] = m;
+        R[n] = s;
+    }
+}
+
+void VocalChain::decodeMidSide (juce::dsp::AudioBlock<float> block)
+{
+    auto* M = block.getChannelPointer (0);
+    auto* S = block.getChannelPointer (1);
+    for (size_t n = 0; n < block.getNumSamples(); ++n)
+    {
+        const float l = M[n] + S[n];
+        const float r = M[n] - S[n];
+        M[n] = l;
+        S[n] = r;
+    }
 }
 } // namespace vf

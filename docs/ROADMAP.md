@@ -21,12 +21,12 @@ This is what comes next.
 - [x] Resizable / scalable UI (locked aspect ratio, transform scaling)
 - [x] Tooltips and value readouts on every control
 
-## v0.3 — Sound quality
-- [ ] **Oversampling** on the saturation stage (anti-aliasing)
-- [ ] **Mid/Side** processing option for EQ and compression
-- [ ] Lookahead + program-dependent release on the compressor
-- [ ] Optional dynamic EQ bands
-- [ ] Higher-quality / selectable reverb algorithms
+## v0.3 — Sound quality ✅
+- [x] **Oversampling** on the saturation stage (Off / 2× / 4×, anti-aliased, latency-reported)
+- [x] **Mid/Side** processing option for EQ, compression and de-essing
+- [x] Lookahead + program-dependent release on the compressor (custom `VocalCompressor`)
+- [x] Optional **dynamic EQ** bands (low-mid + presence, side-chain triggered)
+- [x] Selectable reverb algorithms (Room / Plate / FDN Hall) + pre-delay
 
 ## v0.4 — The "huge preset library"
 - [ ] Categorized/tagged preset browser (genre, gender, vibe)

@@ -49,10 +49,25 @@ namespace vf::id
     inline constexpr auto satMix   = "satMix";
 
     // Reverb
-    inline constexpr auto reverbMix     = "reverbMix";
-    inline constexpr auto reverbSize    = "reverbSize";
-    inline constexpr auto reverbDamping = "reverbDamping";
-    inline constexpr auto reverbWidth   = "reverbWidth";
+    inline constexpr auto reverbMix      = "reverbMix";
+    inline constexpr auto reverbSize     = "reverbSize";
+    inline constexpr auto reverbDamping  = "reverbDamping";
+    inline constexpr auto reverbWidth    = "reverbWidth";
+    inline constexpr auto reverbAlgo     = "reverbAlgo";
+    inline constexpr auto reverbPredelay = "reverbPredelay";
+
+    // v0.3 — quality / routing
+    inline constexpr auto osQuality = "osQuality";   // saturation oversampling
+    inline constexpr auto procMode  = "procMode";    // Stereo vs Mid/Side
+    inline constexpr auto compLookahead = "compLookahead";
+
+    // v0.3 — dynamic EQ
+    inline constexpr auto lowMidDynOn     = "lowMidDynOn";
+    inline constexpr auto lowMidDynThresh = "lowMidDynThresh";
+    inline constexpr auto lowMidDynRange  = "lowMidDynRange";
+    inline constexpr auto presenceDynOn     = "presenceDynOn";
+    inline constexpr auto presenceDynThresh = "presenceDynThresh";
+    inline constexpr auto presenceDynRange  = "presenceDynRange";
 }
 
 namespace vf
@@ -101,12 +116,22 @@ namespace vf
         addFloat (id::airFreq, "Air Freq", NormalisableRange<float> (6000.0f, 16000.0f, 1.0f, 0.6f), 10000.0f, hz);
         addFloat (id::airGain, "Air Gain", NormalisableRange<float> (-6.0f, 12.0f, 0.1f), 0.0f, dB);
 
+        // ---- Dynamic EQ (per-bell) ------------------------------------------
+        layout.add (std::make_unique<AudioParameterBool> (ParameterID { id::lowMidDynOn, 1 }, "Mud Dyn", false));
+        addFloat (id::lowMidDynThresh, "Mud Dyn Thr", NormalisableRange<float> (-60.0f, 0.0f, 0.1f), -30.0f, dB);
+        addFloat (id::lowMidDynRange,  "Mud Dyn Rng", NormalisableRange<float> (0.0f, 18.0f, 0.1f), 6.0f, dB);
+
+        layout.add (std::make_unique<AudioParameterBool> (ParameterID { id::presenceDynOn, 1 }, "Pres Dyn", false));
+        addFloat (id::presenceDynThresh, "Pres Dyn Thr", NormalisableRange<float> (-60.0f, 0.0f, 0.1f), -24.0f, dB);
+        addFloat (id::presenceDynRange,  "Pres Dyn Rng", NormalisableRange<float> (0.0f, 18.0f, 0.1f), 6.0f, dB);
+
         // ---- Compressor ------------------------------------------------------
-        addFloat (id::compThresh,  "Comp Threshold", NormalisableRange<float> (-48.0f, 0.0f, 0.1f), -18.0f, dB);
-        addFloat (id::compRatio,   "Comp Ratio",     NormalisableRange<float> (1.0f, 20.0f, 0.1f, 0.5f), 3.0f, String (":1"));
-        addFloat (id::compAttack,  "Comp Attack",    NormalisableRange<float> (0.1f, 100.0f, 0.1f, 0.4f), 10.0f, ms);
-        addFloat (id::compRelease, "Comp Release",   NormalisableRange<float> (10.0f, 1000.0f, 1.0f, 0.4f), 120.0f, ms);
-        addFloat (id::compMakeup,  "Comp Makeup",    NormalisableRange<float> (0.0f, 24.0f, 0.1f), 0.0f, dB);
+        addFloat (id::compThresh,    "Comp Threshold", NormalisableRange<float> (-48.0f, 0.0f, 0.1f), -18.0f, dB);
+        addFloat (id::compRatio,     "Comp Ratio",     NormalisableRange<float> (1.0f, 20.0f, 0.1f, 0.5f), 3.0f, String (":1"));
+        addFloat (id::compAttack,    "Comp Attack",    NormalisableRange<float> (0.1f, 100.0f, 0.1f, 0.4f), 10.0f, ms);
+        addFloat (id::compRelease,   "Comp Release",   NormalisableRange<float> (10.0f, 1000.0f, 1.0f, 0.4f), 120.0f, ms);
+        addFloat (id::compMakeup,    "Comp Makeup",    NormalisableRange<float> (0.0f, 24.0f, 0.1f), 0.0f, dB);
+        addFloat (id::compLookahead, "Comp Lookahead", NormalisableRange<float> (0.0f, 10.0f, 0.1f), 0.0f, ms);
 
         // ---- De-esser --------------------------------------------------------
         addFloat (id::deEssFreq,   "De-Ess Freq",      NormalisableRange<float> (3000.0f, 12000.0f, 1.0f, 0.5f), 6500.0f, hz);
@@ -118,10 +143,19 @@ namespace vf
         addFloat (id::satMix,   "Saturation Mix",   NormalisableRange<float> (0.0f, 100.0f, 0.1f), 30.0f, pct);
 
         // ---- Reverb ----------------------------------------------------------
-        addFloat (id::reverbMix,     "Reverb Mix",     NormalisableRange<float> (0.0f, 100.0f, 0.1f), 18.0f, pct);
-        addFloat (id::reverbSize,    "Reverb Size",    NormalisableRange<float> (0.0f, 100.0f, 0.1f), 50.0f, pct);
-        addFloat (id::reverbDamping, "Reverb Damping", NormalisableRange<float> (0.0f, 100.0f, 0.1f), 50.0f, pct);
-        addFloat (id::reverbWidth,   "Reverb Width",   NormalisableRange<float> (0.0f, 100.0f, 0.1f), 100.0f, pct);
+        addFloat (id::reverbMix,      "Reverb Mix",      NormalisableRange<float> (0.0f, 100.0f, 0.1f), 18.0f, pct);
+        addFloat (id::reverbSize,     "Reverb Size",     NormalisableRange<float> (0.0f, 100.0f, 0.1f), 50.0f, pct);
+        addFloat (id::reverbDamping,  "Reverb Damping",  NormalisableRange<float> (0.0f, 100.0f, 0.1f), 50.0f, pct);
+        addFloat (id::reverbWidth,    "Reverb Width",    NormalisableRange<float> (0.0f, 100.0f, 0.1f), 100.0f, pct);
+        addFloat (id::reverbPredelay, "Reverb Predelay", NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, ms);
+        layout.add (std::make_unique<AudioParameterChoice> (
+            ParameterID { id::reverbAlgo, 1 }, "Reverb Algo", StringArray { "Room", "Plate", "Hall" }, 0));
+
+        // ---- Global / quality ------------------------------------------------
+        layout.add (std::make_unique<AudioParameterChoice> (
+            ParameterID { id::osQuality, 1 }, "Saturation OS", StringArray { "Off", "2x", "4x" }, 1));
+        layout.add (std::make_unique<AudioParameterChoice> (
+            ParameterID { id::procMode, 1 }, "Mode", StringArray { "Stereo", "Mid/Side" }, 0));
 
         return layout;
     }

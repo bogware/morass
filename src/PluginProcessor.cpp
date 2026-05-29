@@ -84,11 +84,12 @@ vf::ChainSettings VocalForgeAudioProcessor::getChainSettings() const
     s.airFreq        = raw (apvts, id::airFreq);
     s.airGainDb      = raw (apvts, id::airGain);
 
-    s.compThreshDb  = raw (apvts, id::compThresh);
-    s.compRatio     = raw (apvts, id::compRatio);
-    s.compAttackMs  = raw (apvts, id::compAttack);
-    s.compReleaseMs = raw (apvts, id::compRelease);
-    s.compMakeupDb  = raw (apvts, id::compMakeup);
+    s.compThreshDb    = raw (apvts, id::compThresh);
+    s.compRatio       = raw (apvts, id::compRatio);
+    s.compAttackMs    = raw (apvts, id::compAttack);
+    s.compReleaseMs   = raw (apvts, id::compRelease);
+    s.compMakeupDb    = raw (apvts, id::compMakeup);
+    s.compLookaheadMs = raw (apvts, id::compLookahead);
 
     s.deEssFreq     = raw (apvts, id::deEssFreq);
     s.deEssThreshDb = raw (apvts, id::deEssThresh);
@@ -97,10 +98,22 @@ vf::ChainSettings VocalForgeAudioProcessor::getChainSettings() const
     s.satDrive = raw (apvts, id::satDrive) * 0.01f;
     s.satMix   = raw (apvts, id::satMix)   * 0.01f;
 
-    s.reverbMix     = raw (apvts, id::reverbMix)     * 0.01f;
-    s.reverbSize    = raw (apvts, id::reverbSize)    * 0.01f;
-    s.reverbDamping = raw (apvts, id::reverbDamping) * 0.01f;
-    s.reverbWidth   = raw (apvts, id::reverbWidth)   * 0.01f;
+    s.reverbMix        = raw (apvts, id::reverbMix)     * 0.01f;
+    s.reverbSize       = raw (apvts, id::reverbSize)    * 0.01f;
+    s.reverbDamping    = raw (apvts, id::reverbDamping) * 0.01f;
+    s.reverbWidth      = raw (apvts, id::reverbWidth)   * 0.01f;
+    s.reverbPredelayMs = raw (apvts, id::reverbPredelay);
+    s.reverbAlgo       = (int) raw (apvts, id::reverbAlgo);
+
+    s.osQuality = (int) raw (apvts, id::osQuality);
+    s.midSide   = raw (apvts, id::procMode) > 0.5f;
+
+    s.lowMidDyn          = raw (apvts, id::lowMidDynOn) > 0.5f;
+    s.lowMidDynThreshDb  = raw (apvts, id::lowMidDynThresh);
+    s.lowMidDynRangeDb   = raw (apvts, id::lowMidDynRange);
+    s.presenceDyn         = raw (apvts, id::presenceDynOn) > 0.5f;
+    s.presenceDynThreshDb = raw (apvts, id::presenceDynThresh);
+    s.presenceDynRangeDb  = raw (apvts, id::presenceDynRange);
 
     return s;
 }
@@ -117,6 +130,14 @@ void VocalForgeAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
         buffer.clear (ch, 0, buffer.getNumSamples());
 
     chain.setSettings (getChainSettings());
+
+    // Report latency changes (oversampling / compressor lookahead) to the host.
+    const int latency = chain.getLatencySamples();
+    if (latency != reportedLatency)
+    {
+        reportedLatency = latency;
+        setLatencySamples (latency);
+    }
 
     juce::dsp::AudioBlock<float> block (buffer);
     chain.process (block);

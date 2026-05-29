@@ -13,14 +13,16 @@ namespace
         { "Input",      { { vf::id::inputGain }, { vf::id::hpFreq } } },
         { "EQ",         { { vf::id::lowShelfFreq }, { vf::id::lowShelfGain },
                           { vf::id::lowMidFreq }, { vf::id::lowMidGain }, { vf::id::lowMidQ },
+                          { vf::id::lowMidDynThresh }, { vf::id::lowMidDynRange },
                           { vf::id::presenceFreq }, { vf::id::presenceGain }, { vf::id::presenceQ },
+                          { vf::id::presenceDynThresh }, { vf::id::presenceDynRange },
                           { vf::id::airFreq }, { vf::id::airGain } } },
         { "Compressor", { { vf::id::compThresh }, { vf::id::compRatio }, { vf::id::compAttack },
-                          { vf::id::compRelease }, { vf::id::compMakeup } } },
+                          { vf::id::compRelease }, { vf::id::compMakeup }, { vf::id::compLookahead } } },
         { "De-Esser",   { { vf::id::deEssFreq }, { vf::id::deEssThresh }, { vf::id::deEssAmount } } },
         { "Saturation", { { vf::id::satDrive }, { vf::id::satMix } } },
         { "Reverb",     { { vf::id::reverbMix }, { vf::id::reverbSize },
-                          { vf::id::reverbDamping }, { vf::id::reverbWidth } } },
+                          { vf::id::reverbDamping }, { vf::id::reverbWidth }, { vf::id::reverbPredelay } } },
         { "Output",     { { vf::id::outputGain } } },
     };
 
@@ -45,6 +47,12 @@ namespace
             { vf::id::compAttack,   "How quickly the compressor reacts to transients." },
             { vf::id::compRelease,  "How quickly the compressor lets go after the level drops." },
             { vf::id::compMakeup,   "Make-up gain to restore loudness lost to compression." },
+            { vf::id::compLookahead,"Look-ahead time — catches transients before they hit (adds latency)." },
+            { vf::id::lowMidDynThresh, "Dynamic mud: level above which the mud bell engages." },
+            { vf::id::lowMidDynRange,  "Dynamic mud: how many dB the bell can move when triggered." },
+            { vf::id::presenceDynThresh,"Dynamic presence: level above which the presence bell engages." },
+            { vf::id::presenceDynRange, "Dynamic presence: how many dB the bell can move (tames harshness)." },
+            { vf::id::reverbPredelay,  "Delay before the reverb tail — adds depth without washing out the vocal." },
             { vf::id::deEssFreq,    "Frequency where sibilance ('s'/'sh') lives." },
             { vf::id::deEssThresh,  "Level above which sibilance is reduced." },
             { vf::id::deEssAmount,  "How aggressively sibilance above threshold is tamed." },
@@ -61,7 +69,7 @@ namespace
         return it != tips.end() ? it->second : fallback;
     }
 
-    constexpr int pad = 12, knobW = 70, knobH = 76, headerH = 18, gap = 5;
+    constexpr int pad = 12, knobW = 70, knobH = 74, headerH = 18, gap = 4;
 }
 
 VocalForgeAudioProcessorEditor::VocalForgeAudioProcessorEditor (VocalForgeAudioProcessor& p)
@@ -125,6 +133,42 @@ VocalForgeAudioProcessorEditor::VocalForgeAudioProcessorEditor (VocalForgeAudioP
     bypassButton.setTooltip ("Bypass all processing.");
     bypassAttachment = std::make_unique<ButtonAttachment> (
         processorRef.getValueTreeState(), vf::id::bypass, bypassButton);
+
+    // --- Global strip: routing/quality choices + dynamic-EQ toggles ---
+    auto& apvts = processorRef.getValueTreeState();
+
+    auto setupChoice = [this] (juce::Label& label, juce::ComboBox& box,
+                               const juce::String& labelText, const juce::StringArray& items,
+                               const juce::String& tip)
+    {
+        label.setText (labelText, juce::dontSendNotification);
+        label.setFont (juce::Font (juce::FontOptions (11.0f)));
+        label.setJustificationType (juce::Justification::centredRight);
+        content.addAndMakeVisible (label);
+
+        for (int i = 0; i < items.size(); ++i)
+            box.addItem (items[i], i + 1);
+        box.setTooltip (tip);
+        content.addAndMakeVisible (box);
+    };
+
+    setupChoice (modeLabel, modeBox, "Mode", { "Stereo", "Mid/Side" },
+                 "Stereo (L/R) or Mid/Side processing for EQ, compression and de-essing.");
+    setupChoice (osLabel, osBox, "Sat OS", { "Off", "2x", "4x" },
+                 "Oversampling for the saturation stage — reduces aliasing (adds latency).");
+    setupChoice (algoLabel, algoBox, "Reverb", { "Room", "Plate", "Hall" },
+                 "Reverb algorithm: Room/Plate (Schroeder) or Hall (feedback delay network).");
+
+    modeAtt = std::make_unique<ComboBoxAttachment> (apvts, vf::id::procMode, modeBox);
+    osAtt   = std::make_unique<ComboBoxAttachment> (apvts, vf::id::osQuality, osBox);
+    algoAtt = std::make_unique<ComboBoxAttachment> (apvts, vf::id::reverbAlgo, algoBox);
+
+    mudDynButton.setTooltip ("Make the low-mid (mud) bell dynamic — engages only when triggered.");
+    presDynButton.setTooltip ("Make the presence bell dynamic — tames harshness only when it spikes.");
+    content.addAndMakeVisible (mudDynButton);
+    content.addAndMakeVisible (presDynButton);
+    mudDynAtt  = std::make_unique<ButtonAttachment> (apvts, vf::id::lowMidDynOn, mudDynButton);
+    presDynAtt = std::make_unique<ButtonAttachment> (apvts, vf::id::presenceDynOn, presDynButton);
 
     // --- Visualisers ---
     content.addAndMakeVisible (eqDisplay);
@@ -290,6 +334,22 @@ void VocalForgeAudioProcessorEditor::layoutContent()
     nextButton.setBounds   (presetRow.removeFromRight (30).reduced (2, 2));
     prevButton.setBounds   (presetRow.removeFromRight (30).reduced (2, 2));
     presetBox.setBounds    (presetRow.reduced (2, 2));
+
+    area.removeFromTop (8);
+
+    // --- Global strip ---
+    auto globalRow = area.removeFromTop (26);
+    auto placeChoice = [&globalRow] (juce::Label& label, juce::ComboBox& box, int labelW, int boxW)
+    {
+        label.setBounds (globalRow.removeFromLeft (labelW));
+        box.setBounds   (globalRow.removeFromLeft (boxW).reduced (2, 1));
+        globalRow.removeFromLeft (10);
+    };
+    placeChoice (modeLabel, modeBox, 42, 96);
+    placeChoice (osLabel,   osBox,   46, 70);
+    placeChoice (algoLabel, algoBox, 52, 84);
+    presDynButton.setBounds (globalRow.removeFromRight (96));
+    mudDynButton.setBounds  (globalRow.removeFromRight (96));
 
     area.removeFromTop (10);
 

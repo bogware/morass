@@ -67,6 +67,7 @@ private:
 
     juce::ValueTree stateA, stateB;
     bool usingB = false;
+    int reportedLatency = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VocalForgeAudioProcessor)
 };

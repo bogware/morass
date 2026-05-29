@@ -3,7 +3,10 @@
 #include <juce_dsp/juce_dsp.h>
 #include "dsp/DeEsser.h"
 #include "dsp/Saturator.h"
+#include "dsp/VocalCompressor.h"
+#include "dsp/ReverbEngine.h"
 #include <atomic>
+#include <memory>
 
 namespace vf
 {
@@ -32,6 +35,7 @@ struct ChainSettings
     float compAttackMs  = 10.0f;
     float compReleaseMs = 120.0f;
     float compMakeupDb  = 0.0f;
+    float compLookaheadMs = 0.0f;
 
     float deEssFreq    = 6500.0f;
     float deEssThreshDb = -24.0f;
@@ -40,10 +44,21 @@ struct ChainSettings
     float satDrive = 0.2f;       // 0..1
     float satMix   = 0.3f;       // 0..1
 
-    float reverbMix     = 0.18f; // 0..1
-    float reverbSize    = 0.5f;  // 0..1
-    float reverbDamping = 0.5f;  // 0..1
-    float reverbWidth   = 1.0f;  // 0..1
+    float reverbMix      = 0.18f; // 0..1
+    float reverbSize     = 0.5f;  // 0..1
+    float reverbDamping  = 0.5f;  // 0..1
+    float reverbWidth    = 1.0f;  // 0..1
+    float reverbPredelayMs = 0.0f;
+    int   reverbAlgo     = 0;     // 0 Room, 1 Plate, 2 Hall
+
+    // v0.3
+    int  osQuality = 1;           // 0 Off, 1 2x, 2 4x
+    bool midSide   = false;
+
+    bool  lowMidDyn = false;
+    float lowMidDynThreshDb = -30.0f, lowMidDynRangeDb = 6.0f;
+    bool  presenceDyn = false;
+    float presenceDynThreshDb = -24.0f, presenceDynRangeDb = 6.0f;
 };
 
 /**
@@ -74,24 +89,43 @@ public:
     /** Negative dB of compressor gain reduction (0 = no reduction). */
     float getGainReductionDb() const noexcept { return grDb.load(); }
 
+    /** Total processing latency (compressor lookahead + saturation oversampling). */
+    int getLatencySamples() const;
+
 private:
     void updateFilterCoefficients();
+    float computeDynamicReduction (juce::dsp::StateVariableTPTFilter<float>& detector,
+                                   float& env, float freq, float threshDb, float rangeDb,
+                                   juce::dsp::AudioBlock<float> block);
+    void processSaturation (juce::dsp::AudioBlock<float> block);
+    static void encodeMidSide (juce::dsp::AudioBlock<float> block);
+    static void decodeMidSide (juce::dsp::AudioBlock<float> block);
 
     using Filter        = juce::dsp::IIR::Filter<float>;
     using Coefficients  = juce::dsp::IIR::Coefficients<float>;
     using StereoFilter  = juce::dsp::ProcessorDuplicator<Filter, Coefficients>;
 
     double sampleRate = 44100.0;
+    juce::uint32 maxBlock = 512;
+    juce::uint32 numChannels = 2;
     bool   filtersDirty = true;
 
     ChainSettings settings;
 
     juce::dsp::Gain<float> inputGain, makeupGain, outputGain;
     StereoFilter highpass, lowShelf, lowMid, presence, air;
-    juce::dsp::Compressor<float> compressor;
+    dsp::VocalCompressor compressor;
     dsp::DeEsser deEsser;
     dsp::Saturator saturator;
-    juce::dsp::Reverb reverb;
+    dsp::ReverbEngine reverb;
+
+    // Oversampling for the saturation stage.
+    std::unique_ptr<juce::dsp::Oversampling<float>> oversampler2x, oversampler4x;
+
+    // Dynamic-EQ band detectors (side-chain band-pass) + smoothed reduction.
+    juce::dsp::StateVariableTPTFilter<float> lowMidDetector, presenceDetector;
+    float lowMidDynEnv = 0.0f, presenceDynEnv = 0.0f;
+    juce::AudioBuffer<float> detectScratch;
 
     // Metering — ballistics state lives on the audio thread; the atomics are the
     // message-thread-readable snapshot.

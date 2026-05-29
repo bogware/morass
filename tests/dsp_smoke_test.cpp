@@ -103,6 +103,39 @@ int main()
         }
     }
 
+    // --- 2b. v0.3 feature matrix: every combination stays finite --------------
+    {
+        for (int os = 0; os <= 2; ++os)
+        for (int algo = 0; algo <= 2; ++algo)
+        for (int midSide = 0; midSide <= 1; ++midSide)
+        {
+            vf::VocalChain chain;
+            chain.prepare (spec);
+
+            vf::ChainSettings s;
+            s.osQuality   = os;
+            s.reverbAlgo  = algo;
+            s.midSide     = (midSide != 0);
+            s.reverbMix   = 0.5f;
+            s.reverbPredelayMs = 25.0f;
+            s.compLookaheadMs  = 5.0f;
+            s.lowMidDyn   = true;   s.lowMidDynThreshDb = -50.0f; s.lowMidDynRangeDb = 12.0f;
+            s.presenceDyn = true;   s.presenceDynThreshDb = -50.0f; s.presenceDynRangeDb = 12.0f;
+            chain.setSettings (s);
+
+            check (chain.getLatencySamples() >= 0, "negative reported latency");
+
+            juce::AudioBuffer<float> buffer (numChannels, blockSize);
+            for (int block = 0; block < 32; ++block)
+            {
+                fillNoise (buffer, rng);
+                juce::dsp::AudioBlock<float> b (buffer);
+                chain.process (b);
+                check (bufferIsFinite (buffer), "v0.3 settings produced non-finite output");
+            }
+        }
+    }
+
     // --- 3. Bypass is a true passthrough --------------------------------------
     {
         vf::VocalChain chain;

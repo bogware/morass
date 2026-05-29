@@ -46,15 +46,25 @@ parameters and translates them into a settings snapshot. This means:
 |-------|----------------|
 | Input gain | `juce::dsp::Gain` |
 | High-pass | `juce::dsp::IIR` (12 dB/oct) |
-| EQ: low shelf, mud bell, presence bell, air shelf | `juce::dsp::IIR` peak/shelf |
-| Compressor | `juce::dsp::Compressor` + makeup gain |
+| EQ: low shelf, mud bell, presence bell, air shelf | `juce::dsp::IIR` peak/shelf; the two bells are optionally **dynamic** (side-chain band-pass detector modulates their gain) |
+| Compressor | `vf::dsp::VocalCompressor` — feed-forward, **lookahead** + **program-dependent release** + soft knee, per-channel detection; makeup gain after |
 | De-esser | `vf::dsp::DeEsser` — Linkwitz-Riley split-band sibilance control |
-| Saturation | `vf::dsp::Saturator` — `tanh` soft-clip with parallel mix |
-| Reverb | `juce::dsp::Reverb` |
+| Saturation | `vf::dsp::Saturator` — `tanh` soft-clip with parallel mix, optionally **oversampled** (2×/4×, `juce::dsp::Oversampling`) |
+| Reverb | `vf::dsp::ReverbEngine` — selectable Room/Plate (Freeverb voicings) or **Hall** (`FdnReverb`, 4-line feedback delay network), with pre-delay |
 | Output gain | `juce::dsp::Gain` |
 
 Filter coefficients are only recomputed when an EQ/HP parameter actually changes
-(`filtersDirty` flag), so calling `setSettings()` every block stays cheap.
+(`filtersDirty` flag), so calling `setSettings()` every block stays cheap. Dynamic
+bells recompute their coefficients per block while engaged.
+
+**Mid/Side:** when enabled, the signal is encoded to M/S after the high-pass and
+decoded after the de-esser, so the EQ, compressor and de-esser operate in the M/S
+domain (the compressor's per-channel detection is what makes this audibly differ
+from L/R). Saturation and reverb always run in L/R.
+
+**Latency:** the compressor lookahead and the saturation oversampling both add
+latency; `VocalChain::getLatencySamples()` reports the total and the processor
+forwards it to the host via `setLatencySamples()` whenever it changes.
 
 ## Parameters
 

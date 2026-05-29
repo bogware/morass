@@ -25,8 +25,9 @@ public:
     void resized() override;
 
 private:
-    using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
-    using ButtonAttachment = juce::AudioProcessorValueTreeState::ButtonAttachment;
+    using SliderAttachment   = juce::AudioProcessorValueTreeState::SliderAttachment;
+    using ButtonAttachment   = juce::AudioProcessorValueTreeState::ButtonAttachment;
+    using ComboBoxAttachment = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
 
     void timerCallback() override;
     void buildControls();
@@ -50,6 +51,13 @@ private:
     juce::ToggleButton bypassButton { "Bypass" };
     std::unique_ptr<ButtonAttachment> bypassAttachment;
 
+    // Global strip: routing/quality choices + dynamic-EQ toggles.
+    juce::Label  modeLabel, osLabel, algoLabel;
+    juce::ComboBox modeBox, osBox, algoBox;
+    juce::ToggleButton mudDynButton { "Mud Dyn" }, presDynButton { "Pres Dyn" };
+    std::unique_ptr<ComboBoxAttachment> modeAtt, osAtt, algoAtt;
+    std::unique_ptr<ButtonAttachment> mudDynAtt, presDynAtt;
+
     // Visualisers
     vf::gui::EqCurveDisplay eqDisplay { processorRef.getValueTreeState() };
     vf::gui::LevelMeter inMeter  { vf::gui::LevelMeter::Mode::Level };
@@ -66,7 +74,7 @@ private:
     std::vector<int> sectionKnobCounts;
 
     static constexpr int designW = 900;
-    static constexpr int designH = 980;
+    static constexpr int designH = 1080;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VocalForgeAudioProcessorEditor)
 };
