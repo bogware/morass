@@ -6,19 +6,26 @@
 
 namespace vf
 {
-/** A named, sparse snapshot of parameter values (plain units). */
+/** A named, categorised, sparse snapshot of parameter values (plain units). */
 struct Preset
 {
     juce::String name;
-    std::map<juce::String, float> values;
+    juce::String category;
+    juce::StringArray tags;
+    juce::String author = "Factory";
+    juce::String notes;
+    std::map<juce::String, float> values;   // sparse: only what differs from default
 };
 
 /**
-    Manages factory and user presets for the plugin.
+    Manages the factory and user preset library.
 
-    Factory presets are compiled in (see FactoryPresets.h). User presets are
-    saved as XML state files under the OS user-data directory, so they survive
-    across sessions and DAWs.
+    Factory presets are compiled in (see FactoryPresets.h) and carry category /
+    tag / notes metadata. User presets are saved as a small wrapped XML document
+    (`.vfpreset`) that embeds both the metadata and the full APVTS state, so they
+    can be shared and re-imported with their metadata intact.
+
+    Presets are also exposed to the host as programs.
 */
 class PresetManager
 {
@@ -26,33 +33,66 @@ public:
     PresetManager (juce::AudioProcessor& processor,
                    juce::AudioProcessorValueTreeState& state);
 
-    /** Factory preset names followed by user preset names. */
+    //==============================================================================
+    // Listing
+    int getNumPresets() const;
     juce::StringArray getAllPresetNames() const;
-    int  getNumFactoryPresets() const noexcept { return (int) factoryPresets.size(); }
-    int  getCurrentPresetIndex() const noexcept { return currentIndex; }
+    int getNumFactoryPresets() const noexcept { return (int) factoryPresets.size(); }
 
+    /** Distinct categories in library order, with "User" appended if user presets exist. */
+    juce::StringArray getCategories() const;
+    /** Indices (into the full list) of presets in a given category. */
+    juce::Array<int> getPresetIndicesForCategory (const juce::String& category) const;
+
+    /** Metadata for a preset by index (factory or user). */
+    Preset getPresetInfo (int index) const;
+
+    int getCurrentPresetIndex() const noexcept { return currentIndex; }
+    juce::String getCurrentPresetName() const;
+    juce::String getCurrentPresetNotes() const;
+    juce::String getCurrentPresetCategory() const;
+
+    //==============================================================================
+    // Loading
     void loadPreset (int index);
     void loadPreset (const juce::String& name);
-
-    /** Reset every parameter to its registered default. */
     void resetToDefault();
 
-    /** Save the current parameter state as a user preset. Returns false on failure. */
-    bool saveUserPreset (const juce::String& name);
+    //==============================================================================
+    // User presets + sharing
+    bool saveUserPreset (const juce::String& name,
+                         const juce::String& category = "User",
+                         const juce::String& notes = {});
     bool deleteUserPreset (const juce::String& name);
+
+    /** Write the current state + metadata to an arbitrary file (sharing). */
+    bool exportPreset (const juce::File& file,
+                       const juce::String& name,
+                       const juce::String& category = "User",
+                       const juce::String& notes = {}) const;
+
+    /** Load a .vfpreset (or legacy raw-state) file. If copyToLibrary, also copies
+        it into the user preset folder. Returns the resulting preset index or -1. */
+    int importPreset (const juce::File& file, bool copyToLibrary);
 
     static juce::File getUserPresetDirectory();
 
 private:
     void applyPreset (const Preset& preset);
+    bool applyStateFromFile (const juce::File& file, Preset& metadataOut);
+    std::unique_ptr<juce::XmlElement> buildPresetXml (const juce::String& name,
+                                                      const juce::String& category,
+                                                      const juce::String& notes) const;
     juce::Array<juce::File> getUserPresetFiles() const;
 
     juce::AudioProcessor& audioProcessor;
     juce::AudioProcessorValueTreeState& apvts;
     std::vector<Preset> factoryPresets;
     int currentIndex = 0;
+    Preset currentInfo;     // metadata of the currently loaded preset
 
     static constexpr const char* presetExtension = ".vfpreset";
+    static constexpr const char* rootTag = "VocalForgePreset";
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PresetManager)
 };

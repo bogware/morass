@@ -47,6 +47,28 @@ target_link_libraries(VocalForgeDSP
         juce::juce_recommended_warning_flags)
 
 # ----------------------------------------------------------------------------
+#  Preset library (factory presets + manager). Kept separate so the preset
+#  logic can be unit-tested without instantiating the full plugin/UI.
+# ----------------------------------------------------------------------------
+add_library(VocalForgePresets STATIC
+    src/presets/PresetManager.cpp
+)
+target_include_directories(VocalForgePresets PUBLIC src)
+target_compile_features(VocalForgePresets PUBLIC cxx_std_20)
+target_link_libraries(VocalForgePresets
+    PUBLIC
+        juce::juce_audio_processors
+    PRIVATE
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_warning_flags)
+if (MSVC)
+    # The factory preset tables use integer literals for float values
+    # (e.g. { hpFreq, 90 }); silence the int->float narrowing notice for this
+    # data-only translation unit.
+    target_compile_options(VocalForgePresets PRIVATE /wd4244)
+endif()
+
+# ----------------------------------------------------------------------------
 #  The plugin target — produces AU, AUv3, VST3, and a Standalone app.
 # ----------------------------------------------------------------------------
 juce_add_plugin(VocalForge
@@ -73,7 +95,6 @@ juce_generate_juce_header(VocalForge)
 target_sources(VocalForge PRIVATE
     src/PluginProcessor.cpp
     src/PluginEditor.cpp
-    src/presets/PresetManager.cpp
 )
 
 target_include_directories(VocalForge PRIVATE src)
@@ -88,6 +109,7 @@ target_compile_definitions(VocalForge PUBLIC
 target_link_libraries(VocalForge
     PRIVATE
         VocalForgeDSP
+        VocalForgePresets
         juce::juce_audio_utils
     PUBLIC
         juce::juce_recommended_config_flags
@@ -106,4 +128,12 @@ if (VOCALFORGE_BUILD_TESTS)
             juce::juce_recommended_config_flags
             juce::juce_recommended_warning_flags)
     add_test(NAME VocalForgeTests COMMAND VocalForgeTests)
+
+    add_executable(VocalForgePresetTests tests/preset_test.cpp)
+    target_link_libraries(VocalForgePresetTests
+        PRIVATE
+            VocalForgePresets
+            juce::juce_recommended_config_flags
+            juce::juce_recommended_warning_flags)
+    add_test(NAME VocalForgePresetTests COMMAND VocalForgePresetTests)
 endif()

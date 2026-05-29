@@ -32,8 +32,12 @@ private:
     void timerCallback() override;
     void buildControls();
     void layoutContent();
-    void refreshPresetList();
+    void showPresetMenu();
+    void updatePresetDisplay();
+    void stepPreset (int direction);
     void showSavePresetDialog();
+    void showImportDialog();
+    void showExportDialog();
     void updateABButtons();
 
     VocalForgeAudioProcessor& processorRef;
@@ -46,10 +50,12 @@ private:
     // Top bars
     juce::Label titleLabel;
     juce::TextButton aButton { "A" }, bButton { "B" }, copyButton { "Copy" };
-    juce::ComboBox presetBox;
+    juce::TextButton presetButton;   // shows current preset; opens categorised menu
     juce::TextButton prevButton { "<" }, nextButton { ">" }, saveButton { "Save" };
+    juce::TextButton importButton { "Import" }, exportButton { "Export" };
     juce::ToggleButton bypassButton { "Bypass" };
     std::unique_ptr<ButtonAttachment> bypassAttachment;
+    std::shared_ptr<juce::FileChooser> fileChooser;
 
     // Global strip: routing/quality choices + dynamic-EQ toggles.
     juce::Label  modeLabel, osLabel, algoLabel;

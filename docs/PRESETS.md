@@ -6,9 +6,16 @@ VocalForge has two preset tiers, both managed by `vf::PresetManager`
 ## Factory presets (compiled in)
 
 Defined in [`src/presets/FactoryPresets.h`](../src/presets/FactoryPresets.h) as a
-list of `vf::Preset` — a name plus a **sparse** map of `(parameter id → value)`.
-Any parameter a preset doesn't list is reset to its default before the preset is
-applied, so you only declare what you change.
+list of `vf::Preset` — a name, **category**, tags, author, notes, plus a **sparse**
+map of `(parameter id → value)`. Any parameter a preset doesn't list is reset to
+its default before the preset is applied, so you only declare what you change.
+
+The library ships **110 presets across 12 categories** (Pop, Rock, Hip-Hop,
+R&B / Soul, Electronic, Country, Acoustic / Folk, Jazz, Podcast / VO,
+Lo-Fi / Vintage, Creative FX, Utility). The category drives the in-app browser,
+which groups presets into sub-menus. Every preset is validated by
+[`tests/preset_test.cpp`](../tests/preset_test.cpp) — it fails the build if any
+preset references an unknown parameter or an out-of-range value.
 
 Values use the same units as the parameter ranges in `Parameters.h`:
 
@@ -32,6 +39,21 @@ Append an entry to the list returned by `getFactoryPresets()`:
 ```
 
 Rebuild — it appears in the preset menu and as a host program automatically.
+
+## Sharing format (`.vfpreset`)
+
+Saved/exported presets are a small XML document that wraps the metadata and the
+full plugin state, so they survive sharing intact:
+
+```xml
+<VocalForgePreset version="1" name="..." author="User" category="User" notes="...">
+  <PARAMETERS> ... full APVTS state ... </PARAMETERS>
+</VocalForgePreset>
+```
+
+Use **Export** to write the current settings to a `.vfpreset` file anywhere, and
+**Import** to pull one into your library. Legacy raw-state `.vfpreset` files (from
+v0.1) are still loadable.
 
 ## User presets (saved at runtime)
 

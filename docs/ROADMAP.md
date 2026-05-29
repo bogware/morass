@@ -28,11 +28,12 @@ This is what comes next.
 - [x] Optional **dynamic EQ** bands (low-mid + presence, side-chain triggered)
 - [x] Selectable reverb algorithms (Room / Plate / FDN Hall) + pre-delay
 
-## v0.4 — The "huge preset library"
-- [ ] Categorized/tagged preset browser (genre, gender, vibe)
-- [ ] Ship 100+ professionally tuned factory presets
-- [ ] Preset import/export and sharing format
-- [ ] Per-preset author/notes metadata
+## v0.4 — The "huge preset library" ✅
+- [x] Categorized preset browser (popup menu grouped by category, prev/next)
+- [x] 110 categorized factory presets across 12 categories
+- [x] Preset import/export and a shareable `.vfpreset` format (metadata + state)
+- [x] Per-preset category / tags / author / notes metadata
+- [x] Preset round-trip unit test (validates every preset's IDs, ranges, recall)
 
 ## v1.0 — Release readiness
 - [ ] Real GPLv3 text vendored (or commercial JUCE license + relicense)

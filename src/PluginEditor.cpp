@@ -99,35 +99,27 @@ VocalForgeAudioProcessorEditor::VocalForgeAudioProcessorEditor (VocalForgeAudioP
     content.addAndMakeVisible (copyButton);
 
     // --- Presets ---
-    content.addAndMakeVisible (presetBox);
-    presetBox.setTextWhenNothingSelected ("Presets");
-    presetBox.setTooltip ("Browse factory and user presets.");
-    presetBox.onChange = [this]
-    {
-        const int idx = presetBox.getSelectedId() - 1;
-        if (idx >= 0)
-            processorRef.getPresetManager().loadPreset (idx);
-    };
+    content.addAndMakeVisible (presetButton);
+    presetButton.setTooltip ("Click to browse presets by category.");
+    presetButton.onClick = [this] { showPresetMenu(); };
 
     content.addAndMakeVisible (prevButton);
     content.addAndMakeVisible (nextButton);
     prevButton.setTooltip ("Previous preset.");
     nextButton.setTooltip ("Next preset.");
-    auto step = [this] (int dir)
-    {
-        auto& pm = processorRef.getPresetManager();
-        const int n = pm.getAllPresetNames().size();
-        if (n == 0) return;
-        const int idx = (pm.getCurrentPresetIndex() + dir + n) % n;
-        pm.loadPreset (idx);
-        presetBox.setSelectedId (idx + 1, juce::dontSendNotification);
-    };
-    prevButton.onClick = [step] { step (-1); };
-    nextButton.onClick = [step] { step (+1); };
+    prevButton.onClick = [this] { stepPreset (-1); };
+    nextButton.onClick = [this] { stepPreset (+1); };
 
     content.addAndMakeVisible (saveButton);
     saveButton.setTooltip ("Save the current settings as a user preset.");
     saveButton.onClick = [this] { showSavePresetDialog(); };
+
+    content.addAndMakeVisible (importButton);
+    content.addAndMakeVisible (exportButton);
+    importButton.setTooltip ("Import a .vfpreset file into your library.");
+    exportButton.setTooltip ("Export the current settings to a shareable .vfpreset file.");
+    importButton.onClick = [this] { showImportDialog(); };
+    exportButton.onClick = [this] { showExportDialog(); };
 
     content.addAndMakeVisible (bypassButton);
     bypassButton.setTooltip ("Bypass all processing.");
@@ -188,9 +180,7 @@ VocalForgeAudioProcessorEditor::VocalForgeAudioProcessorEditor (VocalForgeAudioP
     setupMeterLabel (outMeterLabel, "OUT");
 
     buildControls();
-    refreshPresetList();
-    presetBox.setSelectedId (processorRef.getPresetManager().getCurrentPresetIndex() + 1,
-                             juce::dontSendNotification);
+    updatePresetDisplay();
     updateABButtons();
 
     content.setSize (designW, designH);
@@ -262,20 +252,63 @@ void VocalForgeAudioProcessorEditor::buildControls()
     }
 }
 
-void VocalForgeAudioProcessorEditor::refreshPresetList()
+void VocalForgeAudioProcessorEditor::updatePresetDisplay()
 {
-    presetBox.clear (juce::dontSendNotification);
-    const auto names = processorRef.getPresetManager().getAllPresetNames();
-    for (int i = 0; i < names.size(); ++i)
-        presetBox.addItem (names[i], i + 1);
+    auto& pm = processorRef.getPresetManager();
+    const auto name = pm.getCurrentPresetName();
+    presetButton.setButtonText (name.isNotEmpty() ? name : juce::String ("Presets"));
+
+    const auto cat   = pm.getCurrentPresetCategory();
+    const auto notes = pm.getCurrentPresetNotes();
+    juce::String tip = "Click to browse presets by category.";
+    if (cat.isNotEmpty() || notes.isNotEmpty())
+        tip = "[" + cat + "] " + notes;
+    presetButton.setTooltip (tip);
+}
+
+void VocalForgeAudioProcessorEditor::stepPreset (int direction)
+{
+    auto& pm = processorRef.getPresetManager();
+    const int n = pm.getNumPresets();
+    if (n == 0)
+        return;
+    const int idx = (pm.getCurrentPresetIndex() + direction + n) % n;
+    pm.loadPreset (idx);
+    updatePresetDisplay();
+}
+
+void VocalForgeAudioProcessorEditor::showPresetMenu()
+{
+    auto& pm = processorRef.getPresetManager();
+    const int current = pm.getCurrentPresetIndex();
+
+    juce::PopupMenu menu;
+    for (const auto& category : pm.getCategories())
+    {
+        juce::PopupMenu sub;
+        for (int idx : pm.getPresetIndicesForCategory (category))
+            sub.addItem (idx + 1, pm.getPresetInfo (idx).name, true, idx == current);
+        menu.addSubMenu (category, sub);
+    }
+
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (presetButton),
+        [this] (int result)
+        {
+            if (result > 0)
+            {
+                processorRef.getPresetManager().loadPreset (result - 1);
+                updatePresetDisplay();
+            }
+        });
 }
 
 void VocalForgeAudioProcessorEditor::showSavePresetDialog()
 {
     auto* aw = new juce::AlertWindow ("Save Preset",
-                                      "Name this preset:",
+                                      "Name this preset (saved to your User category):",
                                       juce::MessageBoxIconType::NoIcon);
     aw->addTextEditor ("name", "My Vocal");
+    aw->addTextEditor ("notes", "", "Notes (optional)");
     aw->addButton ("Save",   1, juce::KeyPress (juce::KeyPress::returnKey));
     aw->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
 
@@ -284,20 +317,62 @@ void VocalForgeAudioProcessorEditor::showSavePresetDialog()
         {
             if (result == 1)
             {
-                const auto name = aw->getTextEditorContents ("name").trim();
+                const auto name  = aw->getTextEditorContents ("name").trim();
+                const auto notes = aw->getTextEditorContents ("notes").trim();
                 if (name.isNotEmpty()
-                    && processorRef.getPresetManager().saveUserPreset (name))
+                    && processorRef.getPresetManager().saveUserPreset (name, "User", notes))
                 {
-                    refreshPresetList();
-                    const auto legalName = juce::File::createLegalFileName (name);
-                    const int idx = processorRef.getPresetManager()
-                                        .getAllPresetNames().indexOf (legalName);
-                    if (idx >= 0)
-                        presetBox.setSelectedId (idx + 1, juce::dontSendNotification);
+                    processorRef.getPresetManager().loadPreset (name);
+                    updatePresetDisplay();
                 }
             }
         }),
         true);
+}
+
+void VocalForgeAudioProcessorEditor::showImportDialog()
+{
+    fileChooser = std::make_shared<juce::FileChooser> (
+        "Import a VocalForge preset", juce::File(), juce::String ("*.vfpreset"));
+
+    fileChooser->launchAsync (juce::FileBrowserComponent::openMode
+                                  | juce::FileBrowserComponent::canSelectFiles,
+        [this] (const juce::FileChooser& fc)
+        {
+            const auto file = fc.getResult();
+            if (file.existsAsFile())
+            {
+                processorRef.getPresetManager().importPreset (file, true);
+                updatePresetDisplay();
+            }
+        });
+}
+
+void VocalForgeAudioProcessorEditor::showExportDialog()
+{
+    auto& pm = processorRef.getPresetManager();
+    const auto suggested = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory)
+                               .getChildFile (juce::File::createLegalFileName (
+                                   pm.getCurrentPresetName()) + ".vfpreset");
+
+    fileChooser = std::make_shared<juce::FileChooser> (
+        "Export the current settings", suggested, juce::String ("*.vfpreset"));
+
+    fileChooser->launchAsync (juce::FileBrowserComponent::saveMode
+                                  | juce::FileBrowserComponent::canSelectFiles
+                                  | juce::FileBrowserComponent::warnAboutOverwriting,
+        [this] (const juce::FileChooser& fc)
+        {
+            auto file = fc.getResult();
+            if (file != juce::File())
+            {
+                if (file.getFileExtension().isEmpty())
+                    file = file.withFileExtension (".vfpreset");
+                auto& mgr = processorRef.getPresetManager();
+                mgr.exportPreset (file, mgr.getCurrentPresetName(), "User",
+                                  mgr.getCurrentPresetNotes());
+            }
+        });
 }
 
 void VocalForgeAudioProcessorEditor::paint (juce::Graphics& g)
@@ -330,10 +405,12 @@ void VocalForgeAudioProcessorEditor::layoutContent()
     // --- Row 2: preset transport + bypass ---
     auto presetRow = area.removeFromTop (28);
     bypassButton.setBounds (presetRow.removeFromRight (84));
-    saveButton.setBounds   (presetRow.removeFromRight (64).reduced (2, 2));
+    exportButton.setBounds (presetRow.removeFromRight (60).reduced (2, 2));
+    importButton.setBounds (presetRow.removeFromRight (60).reduced (2, 2));
+    saveButton.setBounds   (presetRow.removeFromRight (56).reduced (2, 2));
+    prevButton.setBounds   (presetRow.removeFromLeft (30).reduced (2, 2));
     nextButton.setBounds   (presetRow.removeFromRight (30).reduced (2, 2));
-    prevButton.setBounds   (presetRow.removeFromRight (30).reduced (2, 2));
-    presetBox.setBounds    (presetRow.reduced (2, 2));
+    presetButton.setBounds (presetRow.reduced (2, 2));
 
     area.removeFromTop (8);
 
