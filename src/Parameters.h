@@ -63,114 +63,65 @@ namespace vf
         using namespace juce;
         AudioProcessorValueTreeState::ParameterLayout layout;
 
-        auto pid = [] (const char* s) { return ParameterID { s, 1 }; };
-
         const auto dB    = String (" dB");
         const auto hz    = String (" Hz");
         const auto ms    = String (" ms");
         const auto pct   = String (" %");
 
+        // Helper: adds a float parameter using the non-deprecated Attributes API.
+        auto addFloat = [&layout] (const char* paramId, const String& name,
+                                   NormalisableRange<float> range, float def,
+                                   const String& label = {})
+        {
+            layout.add (std::make_unique<AudioParameterFloat> (
+                ParameterID { paramId, 1 }, name, range, def,
+                AudioParameterFloatAttributes().withLabel (label)));
+        };
+
         // ---- Routing / trim --------------------------------------------------
-        layout.add (std::make_unique<AudioParameterFloat> (
-            pid (id::inputGain), "Input Gain",
-            NormalisableRange<float> (-24.0f, 24.0f, 0.1f), 0.0f, dB));
-
-        layout.add (std::make_unique<AudioParameterFloat> (
-            pid (id::outputGain), "Output Gain",
-            NormalisableRange<float> (-24.0f, 24.0f, 0.1f), 0.0f, dB));
-
-        layout.add (std::make_unique<AudioParameterBool> (
-            pid (id::bypass), "Bypass", false));
+        addFloat (id::inputGain,  "Input Gain",  NormalisableRange<float> (-24.0f, 24.0f, 0.1f), 0.0f, dB);
+        addFloat (id::outputGain, "Output Gain", NormalisableRange<float> (-24.0f, 24.0f, 0.1f), 0.0f, dB);
+        layout.add (std::make_unique<AudioParameterBool> (ParameterID { id::bypass, 1 }, "Bypass", false));
 
         // ---- High-pass -------------------------------------------------------
-        layout.add (std::make_unique<AudioParameterFloat> (
-            pid (id::hpFreq), "HP Freq",
-            NormalisableRange<float> (20.0f, 400.0f, 1.0f, 0.4f), 80.0f, hz));
+        addFloat (id::hpFreq, "HP Freq", NormalisableRange<float> (20.0f, 400.0f, 1.0f, 0.4f), 80.0f, hz);
 
         // ---- EQ --------------------------------------------------------------
-        layout.add (std::make_unique<AudioParameterFloat> (
-            pid (id::lowShelfFreq), "Low Freq",
-            NormalisableRange<float> (40.0f, 400.0f, 1.0f, 0.5f), 120.0f, hz));
-        layout.add (std::make_unique<AudioParameterFloat> (
-            pid (id::lowShelfGain), "Low Gain",
-            NormalisableRange<float> (-12.0f, 12.0f, 0.1f), 0.0f, dB));
+        addFloat (id::lowShelfFreq, "Low Freq", NormalisableRange<float> (40.0f, 400.0f, 1.0f, 0.5f), 120.0f, hz);
+        addFloat (id::lowShelfGain, "Low Gain", NormalisableRange<float> (-12.0f, 12.0f, 0.1f), 0.0f, dB);
 
-        layout.add (std::make_unique<AudioParameterFloat> (
-            pid (id::lowMidFreq), "Mud Freq",
-            NormalisableRange<float> (100.0f, 1000.0f, 1.0f, 0.5f), 300.0f, hz));
-        layout.add (std::make_unique<AudioParameterFloat> (
-            pid (id::lowMidGain), "Mud Gain",
-            NormalisableRange<float> (-12.0f, 12.0f, 0.1f), 0.0f, dB));
-        layout.add (std::make_unique<AudioParameterFloat> (
-            pid (id::lowMidQ), "Mud Q",
-            NormalisableRange<float> (0.3f, 4.0f, 0.01f, 0.6f), 0.9f));
+        addFloat (id::lowMidFreq, "Mud Freq", NormalisableRange<float> (100.0f, 1000.0f, 1.0f, 0.5f), 300.0f, hz);
+        addFloat (id::lowMidGain, "Mud Gain", NormalisableRange<float> (-12.0f, 12.0f, 0.1f), 0.0f, dB);
+        addFloat (id::lowMidQ,    "Mud Q",    NormalisableRange<float> (0.3f, 4.0f, 0.01f, 0.6f), 0.9f);
 
-        layout.add (std::make_unique<AudioParameterFloat> (
-            pid (id::presenceFreq), "Presence Freq",
-            NormalisableRange<float> (1000.0f, 8000.0f, 1.0f, 0.5f), 4000.0f, hz));
-        layout.add (std::make_unique<AudioParameterFloat> (
-            pid (id::presenceGain), "Presence Gain",
-            NormalisableRange<float> (-12.0f, 12.0f, 0.1f), 0.0f, dB));
-        layout.add (std::make_unique<AudioParameterFloat> (
-            pid (id::presenceQ), "Presence Q",
-            NormalisableRange<float> (0.3f, 4.0f, 0.01f, 0.6f), 0.7f));
+        addFloat (id::presenceFreq, "Presence Freq", NormalisableRange<float> (1000.0f, 8000.0f, 1.0f, 0.5f), 4000.0f, hz);
+        addFloat (id::presenceGain, "Presence Gain", NormalisableRange<float> (-12.0f, 12.0f, 0.1f), 0.0f, dB);
+        addFloat (id::presenceQ,    "Presence Q",    NormalisableRange<float> (0.3f, 4.0f, 0.01f, 0.6f), 0.7f);
 
-        layout.add (std::make_unique<AudioParameterFloat> (
-            pid (id::airFreq), "Air Freq",
-            NormalisableRange<float> (6000.0f, 16000.0f, 1.0f, 0.6f), 10000.0f, hz));
-        layout.add (std::make_unique<AudioParameterFloat> (
-            pid (id::airGain), "Air Gain",
-            NormalisableRange<float> (-6.0f, 12.0f, 0.1f), 0.0f, dB));
+        addFloat (id::airFreq, "Air Freq", NormalisableRange<float> (6000.0f, 16000.0f, 1.0f, 0.6f), 10000.0f, hz);
+        addFloat (id::airGain, "Air Gain", NormalisableRange<float> (-6.0f, 12.0f, 0.1f), 0.0f, dB);
 
         // ---- Compressor ------------------------------------------------------
-        layout.add (std::make_unique<AudioParameterFloat> (
-            pid (id::compThresh), "Comp Threshold",
-            NormalisableRange<float> (-48.0f, 0.0f, 0.1f), -18.0f, dB));
-        layout.add (std::make_unique<AudioParameterFloat> (
-            pid (id::compRatio), "Comp Ratio",
-            NormalisableRange<float> (1.0f, 20.0f, 0.1f, 0.5f), 3.0f, String (":1")));
-        layout.add (std::make_unique<AudioParameterFloat> (
-            pid (id::compAttack), "Comp Attack",
-            NormalisableRange<float> (0.1f, 100.0f, 0.1f, 0.4f), 10.0f, ms));
-        layout.add (std::make_unique<AudioParameterFloat> (
-            pid (id::compRelease), "Comp Release",
-            NormalisableRange<float> (10.0f, 1000.0f, 1.0f, 0.4f), 120.0f, ms));
-        layout.add (std::make_unique<AudioParameterFloat> (
-            pid (id::compMakeup), "Comp Makeup",
-            NormalisableRange<float> (0.0f, 24.0f, 0.1f), 0.0f, dB));
+        addFloat (id::compThresh,  "Comp Threshold", NormalisableRange<float> (-48.0f, 0.0f, 0.1f), -18.0f, dB);
+        addFloat (id::compRatio,   "Comp Ratio",     NormalisableRange<float> (1.0f, 20.0f, 0.1f, 0.5f), 3.0f, String (":1"));
+        addFloat (id::compAttack,  "Comp Attack",    NormalisableRange<float> (0.1f, 100.0f, 0.1f, 0.4f), 10.0f, ms);
+        addFloat (id::compRelease, "Comp Release",   NormalisableRange<float> (10.0f, 1000.0f, 1.0f, 0.4f), 120.0f, ms);
+        addFloat (id::compMakeup,  "Comp Makeup",    NormalisableRange<float> (0.0f, 24.0f, 0.1f), 0.0f, dB);
 
         // ---- De-esser --------------------------------------------------------
-        layout.add (std::make_unique<AudioParameterFloat> (
-            pid (id::deEssFreq), "De-Ess Freq",
-            NormalisableRange<float> (3000.0f, 12000.0f, 1.0f, 0.5f), 6500.0f, hz));
-        layout.add (std::make_unique<AudioParameterFloat> (
-            pid (id::deEssThresh), "De-Ess Threshold",
-            NormalisableRange<float> (-48.0f, 0.0f, 0.1f), -24.0f, dB));
-        layout.add (std::make_unique<AudioParameterFloat> (
-            pid (id::deEssAmount), "De-Ess Amount",
-            NormalisableRange<float> (0.0f, 100.0f, 0.1f), 50.0f, pct));
+        addFloat (id::deEssFreq,   "De-Ess Freq",      NormalisableRange<float> (3000.0f, 12000.0f, 1.0f, 0.5f), 6500.0f, hz);
+        addFloat (id::deEssThresh, "De-Ess Threshold", NormalisableRange<float> (-48.0f, 0.0f, 0.1f), -24.0f, dB);
+        addFloat (id::deEssAmount, "De-Ess Amount",    NormalisableRange<float> (0.0f, 100.0f, 0.1f), 50.0f, pct);
 
         // ---- Saturation ------------------------------------------------------
-        layout.add (std::make_unique<AudioParameterFloat> (
-            pid (id::satDrive), "Saturation Drive",
-            NormalisableRange<float> (0.0f, 100.0f, 0.1f), 20.0f, pct));
-        layout.add (std::make_unique<AudioParameterFloat> (
-            pid (id::satMix), "Saturation Mix",
-            NormalisableRange<float> (0.0f, 100.0f, 0.1f), 30.0f, pct));
+        addFloat (id::satDrive, "Saturation Drive", NormalisableRange<float> (0.0f, 100.0f, 0.1f), 20.0f, pct);
+        addFloat (id::satMix,   "Saturation Mix",   NormalisableRange<float> (0.0f, 100.0f, 0.1f), 30.0f, pct);
 
         // ---- Reverb ----------------------------------------------------------
-        layout.add (std::make_unique<AudioParameterFloat> (
-            pid (id::reverbMix), "Reverb Mix",
-            NormalisableRange<float> (0.0f, 100.0f, 0.1f), 18.0f, pct));
-        layout.add (std::make_unique<AudioParameterFloat> (
-            pid (id::reverbSize), "Reverb Size",
-            NormalisableRange<float> (0.0f, 100.0f, 0.1f), 50.0f, pct));
-        layout.add (std::make_unique<AudioParameterFloat> (
-            pid (id::reverbDamping), "Reverb Damping",
-            NormalisableRange<float> (0.0f, 100.0f, 0.1f), 50.0f, pct));
-        layout.add (std::make_unique<AudioParameterFloat> (
-            pid (id::reverbWidth), "Reverb Width",
-            NormalisableRange<float> (0.0f, 100.0f, 0.1f), 100.0f, pct));
+        addFloat (id::reverbMix,     "Reverb Mix",     NormalisableRange<float> (0.0f, 100.0f, 0.1f), 18.0f, pct);
+        addFloat (id::reverbSize,    "Reverb Size",    NormalisableRange<float> (0.0f, 100.0f, 0.1f), 50.0f, pct);
+        addFloat (id::reverbDamping, "Reverb Damping", NormalisableRange<float> (0.0f, 100.0f, 0.1f), 50.0f, pct);
+        addFloat (id::reverbWidth,   "Reverb Width",   NormalisableRange<float> (0.0f, 100.0f, 0.1f), 100.0f, pct);
 
         return layout;
     }

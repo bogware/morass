@@ -47,12 +47,26 @@ public:
     juce::AudioProcessorValueTreeState& getValueTreeState() noexcept { return apvts; }
     vf::PresetManager& getPresetManager() noexcept { return presetManager; }
 
+    // Metering (lock-free, message-thread safe).
+    float getInputLevelDb()    const noexcept { return chain.getInputLevelDb(); }
+    float getOutputLevelDb()   const noexcept { return chain.getOutputLevelDb(); }
+    float getGainReductionDb() const noexcept { return chain.getGainReductionDb(); }
+
+    // A/B compare: two independent parameter snapshots the user can flip between.
+    bool isUsingB() const noexcept { return usingB; }
+    void setUsingB (bool shouldUseB);
+    /** Copy the active slot's settings onto the inactive slot (A→B or B→A). */
+    void copyActiveToInactive();
+
 private:
     vf::ChainSettings getChainSettings() const;
 
     juce::AudioProcessorValueTreeState apvts;
     vf::VocalChain chain;
     vf::PresetManager presetManager;
+
+    juce::ValueTree stateA, stateB;
+    bool usingB = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VocalForgeAudioProcessor)
 };

@@ -2,6 +2,21 @@
 
 namespace vf
 {
+namespace
+{
+    float blockPeak (juce::dsp::AudioBlock<float>& block)
+    {
+        float peak = 0.0f;
+        for (size_t ch = 0; ch < block.getNumChannels(); ++ch)
+        {
+            const auto* data = block.getChannelPointer (ch);
+            for (size_t n = 0; n < block.getNumSamples(); ++n)
+                peak = juce::jmax (peak, std::abs (data[n]));
+        }
+        return peak;
+    }
+}
+
 void VocalChain::prepare (const juce::dsp::ProcessSpec& spec)
 {
     sampleRate = spec.sampleRate;
@@ -26,6 +41,12 @@ void VocalChain::prepare (const juce::dsp::ProcessSpec& spec)
 
     filtersDirty = true;
     updateFilterCoefficients();
+
+    ballIn = ballOut = -100.0f;
+    ballGR = 0.0f;
+    inLevelDb.store (-100.0f);
+    outLevelDb.store (-100.0f);
+    grDb.store (0.0f);
 }
 
 void VocalChain::reset()
@@ -113,11 +134,18 @@ void VocalChain::updateFilterCoefficients()
 void VocalChain::process (juce::dsp::AudioBlock<float> block)
 {
     if (settings.bypass)
+    {
+        inLevelDb.store (-100.0f);
+        outLevelDb.store (-100.0f);
+        grDb.store (0.0f);
         return;
+    }
 
     updateFilterCoefficients();
 
     juce::dsp::ProcessContextReplacing<float> context (block);
+
+    const float inPeak = blockPeak (block);
 
     inputGain.process (context);
 
@@ -127,7 +155,10 @@ void VocalChain::process (juce::dsp::AudioBlock<float> block)
     presence.process (context);
     air.process (context);
 
+    const float preCompPeak = blockPeak (block);
     compressor.process (context);
+    const float postCompPeak = blockPeak (block);
+
     makeupGain.process (context);
 
     deEsser.process (block);
@@ -136,5 +167,28 @@ void VocalChain::process (juce::dsp::AudioBlock<float> block)
     reverb.process (context);
 
     outputGain.process (context);
+
+    const float outPeak = blockPeak (block);
+
+    // --- Meter ballistics: instant attack, ~11.8 dB/s release. -----------
+    const float decayDb = 11.8f * (float) block.getNumSamples() / (float) sampleRate;
+
+    const auto peakDb = [] (float lin) { return juce::Decibels::gainToDecibels (lin, -100.0f); };
+    const auto risePeak = [decayDb] (float& ball, float newDb)
+    {
+        ball = (newDb > ball) ? newDb : juce::jmax (newDb, ball - decayDb);
+    };
+
+    risePeak (ballIn,  peakDb (inPeak));
+    risePeak (ballOut, peakDb (outPeak));
+
+    const float reductionDb = juce::jlimit (-40.0f, 0.0f,
+                                            peakDb (postCompPeak) - peakDb (preCompPeak));
+    // For GR, "more negative" is instant, recovery rises back toward 0.
+    ballGR = (reductionDb < ballGR) ? reductionDb : juce::jmin (0.0f, ballGR + decayDb);
+
+    inLevelDb.store (ballIn);
+    outLevelDb.store (ballOut);
+    grDb.store (ballGR);
 }
 } // namespace vf

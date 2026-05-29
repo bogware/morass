@@ -3,15 +3,19 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "PluginProcessor.h"
 #include "gui/VocalForgeLookAndFeel.h"
+#include "gui/EqCurveDisplay.h"
+#include "gui/LevelMeter.h"
 
 /**
-    Data-driven editor.
+    Data-driven, resizable editor.
 
-    The UI is generated from a table of sections, each holding a list of
-    parameter IDs. Add a parameter to that table (see PluginEditor.cpp) and a
-    labelled knob — fully attached to the parameter — appears automatically.
+    All controls live inside a fixed-size `content` component; the editor scales
+    that component with an AffineTransform so the whole UI resizes crisply while
+    keeping a locked aspect ratio. Knobs are generated from a section table (see
+    PluginEditor.cpp) and auto-attached to their parameters.
 */
-class VocalForgeAudioProcessorEditor : public juce::AudioProcessorEditor
+class VocalForgeAudioProcessorEditor : public juce::AudioProcessorEditor,
+                                       private juce::Timer
 {
 public:
     explicit VocalForgeAudioProcessorEditor (VocalForgeAudioProcessor&);
@@ -24,28 +28,45 @@ private:
     using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
     using ButtonAttachment = juce::AudioProcessorValueTreeState::ButtonAttachment;
 
+    void timerCallback() override;
     void buildControls();
+    void layoutContent();
     void refreshPresetList();
     void showSavePresetDialog();
+    void updateABButtons();
 
     VocalForgeAudioProcessor& processorRef;
     vf::gui::VocalForgeLookAndFeel lookAndFeel;
+    juce::TooltipWindow tooltipWindow { this, 600 };
 
-    // Top bar
+    // Everything is parented to this fixed-size, transform-scaled holder.
+    juce::Component content;
+
+    // Top bars
     juce::Label titleLabel;
+    juce::TextButton aButton { "A" }, bButton { "B" }, copyButton { "Copy" };
     juce::ComboBox presetBox;
     juce::TextButton prevButton { "<" }, nextButton { ">" }, saveButton { "Save" };
     juce::ToggleButton bypassButton { "Bypass" };
     std::unique_ptr<ButtonAttachment> bypassAttachment;
 
-    // Generated knob controls (parallel arrays, one entry per parameter).
+    // Visualisers
+    vf::gui::EqCurveDisplay eqDisplay { processorRef.getValueTreeState() };
+    vf::gui::LevelMeter inMeter  { vf::gui::LevelMeter::Mode::Level };
+    vf::gui::LevelMeter grMeter  { vf::gui::LevelMeter::Mode::GainReduction };
+    vf::gui::LevelMeter outMeter { vf::gui::LevelMeter::Mode::Level };
+    juce::Label inMeterLabel, grMeterLabel, outMeterLabel;
+
+    // Generated knob controls (parallel arrays).
     juce::OwnedArray<juce::Slider> sliders;
     juce::OwnedArray<juce::Label> sliderLabels;
     juce::OwnedArray<SliderAttachment> sliderAttachments;
 
-    // Section headers + how many knobs belong to each section, in order.
     juce::OwnedArray<juce::Label> sectionHeaders;
     std::vector<int> sectionKnobCounts;
+
+    static constexpr int designW = 900;
+    static constexpr int designH = 980;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VocalForgeAudioProcessorEditor)
 };

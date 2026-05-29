@@ -3,6 +3,7 @@
 #include <juce_dsp/juce_dsp.h>
 #include "dsp/DeEsser.h"
 #include "dsp/Saturator.h"
+#include <atomic>
 
 namespace vf
 {
@@ -65,6 +66,14 @@ public:
 
     void process (juce::dsp::AudioBlock<float> block);
 
+    //==============================================================================
+    /** Metering, updated every block with peak ballistics. Safe to read from the
+        message thread (lock-free atomics). */
+    float getInputLevelDb()    const noexcept { return inLevelDb.load(); }
+    float getOutputLevelDb()   const noexcept { return outLevelDb.load(); }
+    /** Negative dB of compressor gain reduction (0 = no reduction). */
+    float getGainReductionDb() const noexcept { return grDb.load(); }
+
 private:
     void updateFilterCoefficients();
 
@@ -83,5 +92,14 @@ private:
     dsp::DeEsser deEsser;
     dsp::Saturator saturator;
     juce::dsp::Reverb reverb;
+
+    // Metering — ballistics state lives on the audio thread; the atomics are the
+    // message-thread-readable snapshot.
+    std::atomic<float> inLevelDb  { -100.0f };
+    std::atomic<float> outLevelDb { -100.0f };
+    std::atomic<float> grDb       { 0.0f };
+    float ballIn  = -100.0f;
+    float ballOut = -100.0f;
+    float ballGR  = 0.0f;
 };
 } // namespace vf

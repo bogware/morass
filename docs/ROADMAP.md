@@ -14,12 +14,12 @@ This is what comes next.
 - [x] DSP smoke tests (CTest)
 - [x] CI (macOS + Windows) and release packaging with signing stubs
 
-## v0.2 — Make it feel pro
-- [ ] Input / output / gain-reduction **metering**
-- [ ] **A/B compare** and parameter copy
-- [ ] Visual **EQ curve** display with draggable bands
-- [ ] Resizable / scalable UI
-- [ ] Tooltips and value readouts on every control
+## v0.2 — Make it feel pro ✅
+- [x] Input / output / gain-reduction **metering** (peak ballistics, lock-free)
+- [x] **A/B compare** and parameter copy
+- [x] Visual **EQ curve** display with draggable bands
+- [x] Resizable / scalable UI (locked aspect ratio, transform scaling)
+- [x] Tooltips and value readouts on every control
 
 ## v0.3 — Sound quality
 - [ ] **Oversampling** on the saturation stage (anti-aliasing)

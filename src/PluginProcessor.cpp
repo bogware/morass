@@ -17,6 +17,26 @@ VocalForgeAudioProcessor::VocalForgeAudioProcessor()
       apvts (*this, nullptr, "PARAMETERS", vf::createParameterLayout()),
       presetManager (*this, apvts)
 {
+    // Seed both A/B slots from the initial (default) state.
+    stateA = apvts.copyState();
+    stateB = apvts.copyState();
+}
+
+void VocalForgeAudioProcessor::setUsingB (bool shouldUseB)
+{
+    if (shouldUseB == usingB)
+        return;
+
+    // Stash the live parameters into the slot we're leaving, then recall the other.
+    (usingB ? stateB : stateA) = apvts.copyState();
+    usingB = shouldUseB;
+    apvts.replaceState ((usingB ? stateB : stateA).createCopy());
+}
+
+void VocalForgeAudioProcessor::copyActiveToInactive()
+{
+    const auto current = apvts.copyState();
+    (usingB ? stateA : stateB) = current.createCopy();
 }
 
 bool VocalForgeAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
