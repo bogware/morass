@@ -1,0 +1,58 @@
+name: build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS (AU / AUv3 / VST3)
+            os: macos-14
+          - name: Windows (VST3 / Standalone)
+            os: windows-2022
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Cache the JUCE checkout fetched by CMake FetchContent so subsequent
+      # runs don't re-download/build it from scratch.
+      - name: Cache JUCE / _deps
+        uses: actions/cache@v4
+        with:
+          path: build/_deps
+          key: deps-${{ runner.os }}-juce-8.0.4
+          restore-keys: deps-${{ runner.os }}-
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DVOCALFORGE_BUILD_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Test
+        run: ctest --test-dir build --build-config Release --output-on-failure
+
+      - name: Upload plugin artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: VocalForge-${{ runner.os }}
+          if-no-files-found: warn
+          path: |
+            build/VocalForge_artefacts/Release/VST3/**
+            build/VocalForge_artefacts/Release/AU/**
+            build/VocalForge_artefacts/Release/AUv3/**
+            build/VocalForge_artefacts/Release/Standalone/**

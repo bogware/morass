@@ -1,0 +1,66 @@
+# Releasing
+
+Releases are built and packaged by [`.github/workflows/release.yml`](../.github/workflows/release.yml),
+triggered by pushing a `v*` tag.
+
+## Cutting a release
+
+```bash
+# Bump the version in CMakeLists.txt (project(... VERSION x.y.z))
+git commit -am "Release v0.1.0"
+git tag v0.1.0
+git push origin main --tags
+```
+
+The workflow then:
+
+1. Builds Release on macOS (`macos-14`) and Windows (`windows-2022`).
+2. Packages installers:
+   - **macOS** → `.pkg` (installs AU + VST3 system-wide) wrapped in a `.dmg`
+   - **Windows** → Inno Setup `.exe` (or a portable `.zip` if Inno Setup is absent)
+3. Creates a **draft** GitHub Release with the installers attached. Review, then publish.
+
+## Code-signing & notarization (optional but recommended)
+
+The packaging scripts sign **only if** the corresponding secrets are present, so
+the pipeline works unsigned out of the box. Add these under
+**Settings → Secrets and variables → Actions** to activate signing:
+
+### macOS
+
+| Secret | Value |
+|--------|-------|
+| `MACOS_DEVELOPER_ID_APPLICATION` | `Developer ID Application: Your Name (TEAMID)` |
+| `MACOS_DEVELOPER_ID_INSTALLER`   | `Developer ID Installer: Your Name (TEAMID)` |
+| `MACOS_NOTARY_APPLE_ID`          | Apple ID email for notarization |
+| `MACOS_NOTARY_PASSWORD`          | app-specific password |
+| `MACOS_NOTARY_TEAM_ID`           | Apple Developer Team ID |
+
+> The signing identities must also be imported into the runner's keychain. For a
+> self-hosted Mac that's a one-time setup; for hosted runners add a keychain-import
+> step (e.g. `apple-actions/import-codesign-certs`) before the packaging step.
+
+### Windows
+
+| Secret | Value |
+|--------|-------|
+| `WINDOWS_CERT_PFX_BASE64` | base64-encoded code-signing `.pfx` |
+| `WINDOWS_CERT_PASSWORD`   | password for the `.pfx` |
+
+## Plugin identity
+
+These live in `CMakeLists.txt` and must stay **stable across releases** (changing
+them makes hosts treat the plugin as a different product and drops saved settings):
+
+- `PLUGIN_MANUFACTURER_CODE` (`Mrss`)
+- `PLUGIN_CODE` (`Vcfg`)
+- `BUNDLE_ID` (`com.morassaudio.vocalforge`)
+
+## Validation
+
+Before publishing, it's worth running Steinberg/JUCE's `pluginval` against the
+built artifacts (planned for CI in v1.0):
+
+```bash
+pluginval --strictness-level 10 --validate path/to/VocalForge.vst3
+```

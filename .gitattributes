@@ -1,0 +1,18 @@
+# Normalize line endings: text files use LF in the repo.
+* text=auto eol=lf
+
+# Scripts that must stay LF
+*.sh   text eol=lf
+
+# Windows-only scripts use CRLF
+*.bat  text eol=crlf
+*.ps1  text eol=crlf
+
+# Treat these as binary (no diff / no eol munging)
+*.png  binary
+*.jpg  binary
+*.wav  binary
+*.aiff binary
+*.pkg  binary
+*.dmg  binary
+*.zip  binary

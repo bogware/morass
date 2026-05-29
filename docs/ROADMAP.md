@@ -1,0 +1,49 @@
+# Roadmap
+
+The genesis commit ships a complete, working **v0.1**: a full vocal chain, a
+data-driven UI, a starter preset library, tests, CI, and release packaging.
+This is what comes next.
+
+## v0.1 — Foundation ✅ (shipped in genesis commit)
+- [x] JUCE + CMake project that fetches its own dependencies
+- [x] AU / AUv3 / VST3 / Standalone targets
+- [x] Working chain: gain → HP → 4-band EQ → compressor → de-esser → saturation → reverb
+- [x] Parameter system (APVTS) as a single source of truth
+- [x] Factory + user preset manager (12 starter presets)
+- [x] Auto-generated knob UI with custom look & feel
+- [x] DSP smoke tests (CTest)
+- [x] CI (macOS + Windows) and release packaging with signing stubs
+
+## v0.2 — Make it feel pro
+- [ ] Input / output / gain-reduction **metering**
+- [ ] **A/B compare** and parameter copy
+- [ ] Visual **EQ curve** display with draggable bands
+- [ ] Resizable / scalable UI
+- [ ] Tooltips and value readouts on every control
+
+## v0.3 — Sound quality
+- [ ] **Oversampling** on the saturation stage (anti-aliasing)
+- [ ] **Mid/Side** processing option for EQ and compression
+- [ ] Lookahead + program-dependent release on the compressor
+- [ ] Optional dynamic EQ bands
+- [ ] Higher-quality / selectable reverb algorithms
+
+## v0.4 — The "huge preset library"
+- [ ] Categorized/tagged preset browser (genre, gender, vibe)
+- [ ] Ship 100+ professionally tuned factory presets
+- [ ] Preset import/export and sharing format
+- [ ] Per-preset author/notes metadata
+
+## v1.0 — Release readiness
+- [ ] Real GPLv3 text vendored (or commercial JUCE license + relicense)
+- [ ] Apple Developer ID signing + notarization wired to live secrets
+- [ ] Windows code-signing certificate wired up
+- [ ] `pluginval` strictness level 10 in CI
+- [ ] Golden-file audio regression tests
+- [ ] User manual + marketing site
+
+## Nice-to-have / ideas
+- [ ] AAX (Pro Tools) format + Avid registration
+- [ ] Sidechain input for ducking
+- [ ] Auto-gain / loudness matching
+- [ ] Light/dark theme switch

@@ -1,0 +1,86 @@
+name: release
+
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version tag to build (e.g. v0.1.0)"
+        required: true
+
+permissions:
+  contents: write   # required to create the GitHub Release
+
+jobs:
+  package:
+    name: Package ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            os: macos-14
+          - name: Windows
+            os: windows-2022
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache JUCE / _deps
+        uses: actions/cache@v4
+        with:
+          path: build/_deps
+          key: deps-${{ runner.os }}-juce-8.0.4
+          restore-keys: deps-${{ runner.os }}-
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      # --- macOS packaging -------------------------------------------------
+      # Signing/notarization activate automatically when the secrets below are
+      # present; otherwise an unsigned .pkg/.dmg is produced. See docs/RELEASING.md.
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        env:
+          DEVELOPER_ID_APP: ${{ secrets.MACOS_DEVELOPER_ID_APPLICATION }}
+          DEVELOPER_ID_INSTALLER: ${{ secrets.MACOS_DEVELOPER_ID_INSTALLER }}
+          AC_USERNAME: ${{ secrets.MACOS_NOTARY_APPLE_ID }}
+          AC_PASSWORD: ${{ secrets.MACOS_NOTARY_PASSWORD }}
+          AC_TEAM_ID: ${{ secrets.MACOS_NOTARY_TEAM_ID }}
+        run: bash packaging/macos/build_pkg.sh
+
+      # --- Windows packaging ----------------------------------------------
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: packaging/windows/build_installer.ps1
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ runner.os }}
+          if-no-files-found: error
+          path: dist/**
+
+  release:
+    name: Create GitHub Release
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all installers
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+
+      - name: Create / update release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          generate_release_notes: true
+          files: dist/**/*

@@ -1,0 +1,40 @@
+                    GNU GENERAL PUBLIC LICENSE
+                       Version 3, 29 June 2007
+
+  VocalForge — a vocal-shaping audio plugin
+  Copyright (C) 2026  Morass Audio
+
+  This program is free software: you can redistribute it and/or modify
+  it under the terms of the GNU General Public License as published by
+  the Free Software Foundation, either version 3 of the License, or
+  (at your option) any later version.
+
+  This program is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU General Public License for more details.
+
+  You should have received a copy of the GNU General Public License
+  along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+--------------------------------------------------------------------------
+
+  The full text of the GNU General Public License, version 3, applies to
+  this project and is available at:
+
+      https://www.gnu.org/licenses/gpl-3.0.txt
+
+  Replace this notice with the verbatim full license text before
+  distributing binaries, or fetch it with:
+
+      curl -o LICENSE https://www.gnu.org/licenses/gpl-3.0.txt
+
+--------------------------------------------------------------------------
+  THIRD-PARTY NOTICES
+
+  This software is built with the JUCE framework (https://juce.com),
+  © Raw Material Software Limited. JUCE is dual-licensed: the free edition
+  is GPL/AGPL, which is why this project is distributed under the GPLv3.
+  To ship a closed-source commercial build, obtain a commercial JUCE
+  license at https://juce.com/get-juce.
+--------------------------------------------------------------------------
