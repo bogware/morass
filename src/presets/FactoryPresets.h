@@ -4,7 +4,7 @@
 #include "Parameters.h"
 #include <vector>
 
-namespace vf
+namespace morass
 {
 /**
     The built-in factory preset library (100+ presets).
@@ -22,7 +22,7 @@ namespace vf
 */
 inline std::vector<Preset> getFactoryPresets()
 {
-    using namespace vf::id;
+    using namespace morass::id;
     std::vector<Preset> p;
 
     auto add = [&p] (juce::String name, juce::String category, juce::StringArray tags,
@@ -541,4 +541,4 @@ inline std::vector<Preset> getFactoryPresets()
 
     return p;
 }
-} // namespace vf
+} // namespace morass

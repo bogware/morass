@@ -6,17 +6,17 @@
 #include "presets/PresetManager.h"
 
 /**
-    The VocalForge AudioProcessor.
+    The Morass AudioProcessor.
 
     Owns the parameter tree, the DSP chain, and the preset manager. Its job is
     thin: translate parameters into a ChainSettings snapshot each block and drive
-    the chain. All actual processing lives in vf::VocalChain.
+    the chain. All actual processing lives in morass::VocalChain.
 */
-class VocalForgeAudioProcessor : public juce::AudioProcessor
+class MorassAudioProcessor : public juce::AudioProcessor
 {
 public:
-    VocalForgeAudioProcessor();
-    ~VocalForgeAudioProcessor() override = default;
+    MorassAudioProcessor();
+    ~MorassAudioProcessor() override = default;
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override {}
@@ -45,7 +45,7 @@ public:
 
     // Public access for the editor.
     juce::AudioProcessorValueTreeState& getValueTreeState() noexcept { return apvts; }
-    vf::PresetManager& getPresetManager() noexcept { return presetManager; }
+    morass::PresetManager& getPresetManager() noexcept { return presetManager; }
 
     // Metering (lock-free, message-thread safe).
     float getInputLevelDb()    const noexcept { return chain.getInputLevelDb(); }
@@ -59,15 +59,15 @@ public:
     void copyActiveToInactive();
 
 private:
-    vf::ChainSettings getChainSettings() const;
+    morass::ChainSettings getChainSettings() const;
 
     juce::AudioProcessorValueTreeState apvts;
-    vf::VocalChain chain;
-    vf::PresetManager presetManager;
+    morass::VocalChain chain;
+    morass::PresetManager presetManager;
 
     juce::ValueTree stateA, stateB;
     bool usingB = false;
     int reportedLatency = 0;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VocalForgeAudioProcessor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MorassAudioProcessor)
 };

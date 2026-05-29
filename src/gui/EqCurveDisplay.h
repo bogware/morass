@@ -6,7 +6,7 @@
 #include "Parameters.h"
 #include <cmath>
 
-namespace vf::gui
+namespace morass::gui
 {
 /**
     Interactive EQ display.
@@ -22,11 +22,11 @@ public:
     explicit EqCurveDisplay (juce::AudioProcessorValueTreeState& s) : apvts (s)
     {
         nodes = {
-            { vf::id::hpFreq,       nullptr,             juce::Colour (0xffb0b8c4) },
-            { vf::id::lowShelfFreq, vf::id::lowShelfGain, juce::Colour (0xff35d07f) },
-            { vf::id::lowMidFreq,   vf::id::lowMidGain,   juce::Colour (0xffffcc00) },
-            { vf::id::presenceFreq, vf::id::presenceGain, juce::Colour (0xff4cc2ff) },
-            { vf::id::airFreq,      vf::id::airGain,      juce::Colour (0xffff7ab6) },
+            { morass::id::hpFreq,       nullptr,             juce::Colour (0xffb0b8c4) },
+            { morass::id::lowShelfFreq, morass::id::lowShelfGain, juce::Colour (0xff35d07f) },
+            { morass::id::lowMidFreq,   morass::id::lowMidGain,   juce::Colour (0xffffcc00) },
+            { morass::id::presenceFreq, morass::id::presenceGain, juce::Colour (0xff4cc2ff) },
+            { morass::id::airFreq,      morass::id::airGain,      juce::Colour (0xffff7ab6) },
         };
     }
 
@@ -35,10 +35,10 @@ public:
     void refresh()
     {
         float sum = 0.0f;
-        for (auto* id : { vf::id::hpFreq, vf::id::lowShelfFreq, vf::id::lowShelfGain,
-                          vf::id::lowMidFreq, vf::id::lowMidGain, vf::id::lowMidQ,
-                          vf::id::presenceFreq, vf::id::presenceGain, vf::id::presenceQ,
-                          vf::id::airFreq, vf::id::airGain })
+        for (auto* id : { morass::id::hpFreq, morass::id::lowShelfFreq, morass::id::lowShelfGain,
+                          morass::id::lowMidFreq, morass::id::lowMidGain, morass::id::lowMidQ,
+                          morass::id::presenceFreq, morass::id::presenceGain, morass::id::presenceQ,
+                          morass::id::airFreq, morass::id::airGain })
             sum += getVal (id);
 
         if (sum != lastParamSum)
@@ -62,11 +62,11 @@ public:
         const auto gainFactor = [] (float dB) { return juce::Decibels::decibelsToGain (dB); };
         using C = juce::dsp::IIR::Coefficients<float>;
 
-        auto hp = C::makeHighPass (sr, getVal (vf::id::hpFreq));
-        auto ls = C::makeLowShelf (sr, getVal (vf::id::lowShelfFreq), 0.707f, gainFactor (getVal (vf::id::lowShelfGain)));
-        auto lm = C::makePeakFilter (sr, getVal (vf::id::lowMidFreq),   getVal (vf::id::lowMidQ),   gainFactor (getVal (vf::id::lowMidGain)));
-        auto pr = C::makePeakFilter (sr, getVal (vf::id::presenceFreq), getVal (vf::id::presenceQ), gainFactor (getVal (vf::id::presenceGain)));
-        auto ai = C::makeHighShelf (sr, getVal (vf::id::airFreq), 0.707f, gainFactor (getVal (vf::id::airGain)));
+        auto hp = C::makeHighPass (sr, getVal (morass::id::hpFreq));
+        auto ls = C::makeLowShelf (sr, getVal (morass::id::lowShelfFreq), 0.707f, gainFactor (getVal (morass::id::lowShelfGain)));
+        auto lm = C::makePeakFilter (sr, getVal (morass::id::lowMidFreq),   getVal (morass::id::lowMidQ),   gainFactor (getVal (morass::id::lowMidGain)));
+        auto pr = C::makePeakFilter (sr, getVal (morass::id::presenceFreq), getVal (morass::id::presenceQ), gainFactor (getVal (morass::id::presenceGain)));
+        auto ai = C::makeHighShelf (sr, getVal (morass::id::airFreq), 0.707f, gainFactor (getVal (morass::id::airGain)));
 
         // --- Trace the combined response. -----------------------------------
         juce::Path curve;
@@ -226,4 +226,4 @@ private:
     static constexpr float nodeRadius = 6.0f;
     static constexpr double visSampleRate = 48000.0;
 };
-} // namespace vf::gui
+} // namespace morass::gui

@@ -4,7 +4,7 @@
 #include <vector>
 #include <cmath>
 
-namespace vf::dsp
+namespace morass::dsp
 {
 /**
     Feed-forward compressor tuned for vocals, with two features the stock
@@ -143,4 +143,4 @@ private:
     std::vector<std::vector<float>> delay;
     std::vector<float*> channelPtrs;
 };
-} // namespace vf::dsp
+} // namespace morass::dsp

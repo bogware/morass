@@ -2,7 +2,7 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
-namespace vf::gui
+namespace morass::gui
 {
 /**
     A thin vertical meter.
@@ -66,4 +66,4 @@ private:
     static constexpr float maxDb = 6.0f;
     static constexpr float grRangeDb = -24.0f; // full-scale reduction shown
 };
-} // namespace vf::gui
+} // namespace morass::gui

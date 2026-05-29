@@ -4,7 +4,7 @@
 #include <vector>
 #include <cmath>
 
-namespace vf::dsp
+namespace morass::dsp
 {
 /**
     Split-band de-esser.
@@ -104,4 +104,4 @@ private:
     std::vector<float>  envelope;
     std::vector<float*> channelPtrs;
 };
-} // namespace vf::dsp
+} // namespace morass::dsp

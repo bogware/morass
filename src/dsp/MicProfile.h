@@ -5,7 +5,7 @@
 #include <array>
 #include <vector>
 
-namespace vf::dsp
+namespace morass::dsp
 {
 /** One characteristic EQ feature of a microphone's response (vs neutral). */
 struct MicBand
@@ -155,4 +155,4 @@ private:
     bool active = false;
     std::array<StereoFilter, 8> filters;
 };
-} // namespace vf::dsp
+} // namespace morass::dsp

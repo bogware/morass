@@ -10,7 +10,7 @@
     snapshots). Keep this file authoritative — add a parameter here and it flows
     everywhere automatically.
 */
-namespace vf::id
+namespace morass::id
 {
     // Routing / trim
     inline constexpr auto inputGain   = "inputGain";
@@ -84,7 +84,7 @@ namespace vf::id
     inline constexpr auto excAmount  = "excAmount";
     inline constexpr auto doublerAmount = "doublerAmount";
 
-    // Mic catalogue names — MUST stay in sync with vf::dsp::getMicModels()
+    // Mic catalogue names — MUST stay in sync with morass::dsp::getMicModels()
     // (kept here as a plain list so Parameters.h has no DSP dependency).
     inline const juce::StringArray& micNames()
     {
@@ -97,7 +97,7 @@ namespace vf::id
     }
 }
 
-namespace vf
+namespace morass
 {
     /** Builds the full parameter layout for the AudioProcessorValueTreeState. */
     inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()

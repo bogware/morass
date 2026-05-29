@@ -3,7 +3,7 @@
 #include <juce_dsp/juce_dsp.h>
 #include <array>
 
-namespace vf::dsp
+namespace morass::dsp
 {
 /**
     Writes biquad coefficients (in JUCE's {b0,b1,b2,a0,a1,a2} order, e.g. from
@@ -36,4 +36,4 @@ inline void assignBiquad (juce::dsp::IIR::Coefficients<float>::Ptr& state,
             c[i] = norm[i];
     }
 }
-} // namespace vf::dsp
+} // namespace morass::dsp

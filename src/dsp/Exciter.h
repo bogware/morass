@@ -4,7 +4,7 @@
 #include <vector>
 #include <cmath>
 
-namespace vf::dsp
+namespace morass::dsp
 {
 /**
     High-frequency harmonic exciter ("air").
@@ -56,4 +56,4 @@ private:
     float frequency = 5000.0f;
     float amount = 0.0f;
 };
-} // namespace vf::dsp
+} // namespace morass::dsp

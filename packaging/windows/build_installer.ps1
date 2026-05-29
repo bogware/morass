@@ -1,4 +1,4 @@
-# Builds a Windows installer for VocalForge.
+# Builds a Windows installer for Morass.
 #
 # Prefers Inno Setup (iscc.exe) to produce a proper .exe installer; if Inno
 # Setup isn't available it falls back to a portable .zip so the release step
@@ -9,7 +9,7 @@
 
 $ErrorActionPreference = "Stop"
 
-$Product   = "VocalForge"
+$Product   = "Morass"
 $Root      = (Resolve-Path "$PSScriptRoot\..\..").Path
 $Artefacts = Join-Path $Root "build\$Product`_artefacts\Release"
 $Dist      = Join-Path $Root "dist"
@@ -35,7 +35,7 @@ if ($null -ne $iscc) {
 }
 else {
     Write-Host "==> Inno Setup not found — producing portable .zip fallback"
-    $stage = Join-Path $env:TEMP "vocalforge-stage"
+    $stage = Join-Path $env:TEMP "morass-stage"
     Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force -Path $stage | Out-Null
 

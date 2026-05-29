@@ -1,7 +1,7 @@
 #include "dsp/VocalChain.h"
 #include "dsp/CoefficientUtils.h"
 
-namespace vf
+namespace morass
 {
 namespace
 {
@@ -395,4 +395,4 @@ void VocalChain::decodeMidSide (juce::dsp::AudioBlock<float> block)
         S[n] = r;
     }
 }
-} // namespace vf
+} // namespace morass

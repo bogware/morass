@@ -1,7 +1,7 @@
 #include "presets/PresetManager.h"
 #include "presets/FactoryPresets.h"
 
-namespace vf
+namespace morass
 {
 PresetManager::PresetManager (juce::AudioProcessor& processor,
                               juce::AudioProcessorValueTreeState& state)
@@ -22,7 +22,7 @@ juce::File PresetManager::getUserPresetDirectory()
 {
     return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
                .getChildFile ("Morass Audio")
-               .getChildFile ("VocalForge")
+               .getChildFile ("Morass")
                .getChildFile ("Presets");
 }
 
@@ -301,4 +301,4 @@ int PresetManager::importPreset (const juce::File& file, bool copyToLibrary)
     currentInfo = meta;
     return currentIndex;
 }
-} // namespace vf
+} // namespace morass

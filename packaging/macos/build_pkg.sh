@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Builds a distributable macOS installer (.pkg) and a .dmg for VocalForge.
+# Builds a distributable macOS installer (.pkg) and a .dmg for Morass.
 #
 # Code-signing and notarization are OPT-IN: they run automatically when the
 # relevant environment variables are set (populated from repo secrets in CI),
@@ -14,9 +14,9 @@
 #
 set -euo pipefail
 
-PRODUCT="VocalForge"
+PRODUCT="Morass"
 VERSION="$(git describe --tags --always 2>/dev/null | sed 's/^v//' || echo 0.0.0)"
-IDENTIFIER="com.morassaudio.vocalforge"
+IDENTIFIER="com.morassaudio.morass"
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 ARTEFACTS="${ROOT}/build/${PRODUCT}_artefacts/Release"

@@ -12,7 +12,7 @@
 #include <atomic>
 #include <memory>
 
-namespace vf
+namespace morass
 {
 /**
     Plain-data snapshot of every chain parameter.
@@ -158,4 +158,4 @@ private:
     float ballOut = -100.0f;
     float ballGR  = 0.0f;
 };
-} // namespace vf
+} // namespace morass

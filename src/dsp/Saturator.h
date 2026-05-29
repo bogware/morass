@@ -4,7 +4,7 @@
 #include <vector>
 #include <cmath>
 
-namespace vf::dsp
+namespace morass::dsp
 {
 /**
     Soft-clipping harmonic saturator.
@@ -70,4 +70,4 @@ private:
     juce::SmoothedValue<float> mixSmoothed   { 0.3f };
     std::vector<float*> channelPtrs;
 };
-} // namespace vf::dsp
+} // namespace morass::dsp

@@ -10,11 +10,11 @@ namespace
     }
 }
 
-VocalForgeAudioProcessor::VocalForgeAudioProcessor()
+MorassAudioProcessor::MorassAudioProcessor()
     : AudioProcessor (BusesProperties()
         .withInput  ("Input",  juce::AudioChannelSet::stereo(), true)
         .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
-      apvts (*this, nullptr, "PARAMETERS", vf::createParameterLayout()),
+      apvts (*this, nullptr, "PARAMETERS", morass::createParameterLayout()),
       presetManager (*this, apvts)
 {
     // Seed both A/B slots from the initial (default) state.
@@ -22,7 +22,7 @@ VocalForgeAudioProcessor::VocalForgeAudioProcessor()
     stateB = apvts.copyState();
 }
 
-void VocalForgeAudioProcessor::setUsingB (bool shouldUseB)
+void MorassAudioProcessor::setUsingB (bool shouldUseB)
 {
     if (shouldUseB == usingB)
         return;
@@ -33,13 +33,13 @@ void VocalForgeAudioProcessor::setUsingB (bool shouldUseB)
     apvts.replaceState ((usingB ? stateB : stateA).createCopy());
 }
 
-void VocalForgeAudioProcessor::copyActiveToInactive()
+void MorassAudioProcessor::copyActiveToInactive()
 {
     const auto current = apvts.copyState();
     (usingB ? stateA : stateB) = current.createCopy();
 }
 
-bool VocalForgeAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
+bool MorassAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 {
     const auto& mainOut = layouts.getMainOutputChannelSet();
     const auto& mainIn  = layouts.getMainInputChannelSet();
@@ -51,7 +51,7 @@ bool VocalForgeAudioProcessor::isBusesLayoutSupported (const BusesLayout& layout
     return mainIn == mainOut;
 }
 
-void VocalForgeAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
+void MorassAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     juce::dsp::ProcessSpec spec;
     spec.sampleRate       = sampleRate;
@@ -67,9 +67,9 @@ void VocalForgeAudioProcessor::prepareToPlay (double sampleRate, int samplesPerB
     setLatencySamples (reportedLatency);
 }
 
-vf::ChainSettings VocalForgeAudioProcessor::getChainSettings() const
+morass::ChainSettings MorassAudioProcessor::getChainSettings() const
 {
-    using namespace vf;
+    using namespace morass;
     ChainSettings s;
 
     s.inputGainDb  = raw (apvts, id::inputGain);
@@ -141,7 +141,7 @@ vf::ChainSettings VocalForgeAudioProcessor::getChainSettings() const
     return s;
 }
 
-void VocalForgeAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
+void MorassAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
                                              juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
@@ -166,46 +166,46 @@ void VocalForgeAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     chain.process (block);
 }
 
-juce::AudioProcessorEditor* VocalForgeAudioProcessor::createEditor()
+juce::AudioProcessorEditor* MorassAudioProcessor::createEditor()
 {
-    return new VocalForgeAudioProcessorEditor (*this);
+    return new MorassAudioProcessorEditor (*this);
 }
 
-juce::AudioProcessorParameter* VocalForgeAudioProcessor::getBypassParameter() const
+juce::AudioProcessorParameter* MorassAudioProcessor::getBypassParameter() const
 {
-    return apvts.getParameter (vf::id::bypass);
+    return apvts.getParameter (morass::id::bypass);
 }
 
 //==============================================================================
 // Programs map onto the preset library.
-int VocalForgeAudioProcessor::getNumPrograms()
+int MorassAudioProcessor::getNumPrograms()
 {
     return juce::jmax (1, presetManager.getAllPresetNames().size());
 }
 
-int VocalForgeAudioProcessor::getCurrentProgram()
+int MorassAudioProcessor::getCurrentProgram()
 {
     return presetManager.getCurrentPresetIndex();
 }
 
-void VocalForgeAudioProcessor::setCurrentProgram (int index)
+void MorassAudioProcessor::setCurrentProgram (int index)
 {
     presetManager.loadPreset (index);
 }
 
-const juce::String VocalForgeAudioProcessor::getProgramName (int index)
+const juce::String MorassAudioProcessor::getProgramName (int index)
 {
     const auto names = presetManager.getAllPresetNames();
     return juce::isPositiveAndBelow (index, names.size()) ? names[index] : juce::String();
 }
 
 //==============================================================================
-void VocalForgeAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
+void MorassAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     // Keep the active A/B slot in sync with the live parameters before saving.
     (usingB ? stateB : stateA) = apvts.copyState();
 
-    juce::XmlElement root ("VocalForgeState");
+    juce::XmlElement root ("MorassState");
     root.setAttribute ("version", 1);
     root.setAttribute ("usingB", usingB ? 1 : 0);
     root.setAttribute ("presetName", presetManager.getCurrentPresetName());
@@ -226,7 +226,7 @@ void VocalForgeAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
     copyXmlToBinary (root, destData);
 }
 
-void VocalForgeAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
+void MorassAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
     auto xml = getXmlFromBinary (data, sizeInBytes);
     if (xml == nullptr)
@@ -234,7 +234,7 @@ void VocalForgeAudioProcessor::setStateInformation (const void* data, int sizeIn
 
     const auto stateType = apvts.state.getType();
 
-    if (xml->hasTagName ("VocalForgeState"))
+    if (xml->hasTagName ("MorassState"))
     {
         usingB = xml->getIntAttribute ("usingB", 0) != 0;
 
@@ -263,5 +263,5 @@ void VocalForgeAudioProcessor::setStateInformation (const void* data, int sizeIn
 // This creates new instances of the plugin.
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
-    return new VocalForgeAudioProcessor();
+    return new MorassAudioProcessor();
 }

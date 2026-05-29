@@ -31,7 +31,7 @@ This is what comes next.
 ## v0.4 — The "huge preset library" ✅
 - [x] Categorized preset browser (popup menu grouped by category, prev/next)
 - [x] 110 categorized factory presets across 12 categories
-- [x] Preset import/export and a shareable `.vfpreset` format (metadata + state)
+- [x] Preset import/export and a shareable `.morass` format (metadata + state)
 - [x] Per-preset category / tags / author / notes metadata
 - [x] Preset round-trip unit test (validates every preset's IDs, ranges, recall)
 

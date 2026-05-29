@@ -2,7 +2,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "PluginProcessor.h"
-#include "gui/VocalForgeLookAndFeel.h"
+#include "gui/MorassLookAndFeel.h"
 #include "gui/EqCurveDisplay.h"
 #include "gui/LevelMeter.h"
 
@@ -14,12 +14,12 @@
     keeping a locked aspect ratio. Knobs are generated from a section table (see
     PluginEditor.cpp) and auto-attached to their parameters.
 */
-class VocalForgeAudioProcessorEditor : public juce::AudioProcessorEditor,
+class MorassAudioProcessorEditor : public juce::AudioProcessorEditor,
                                        private juce::Timer
 {
 public:
-    explicit VocalForgeAudioProcessorEditor (VocalForgeAudioProcessor&);
-    ~VocalForgeAudioProcessorEditor() override;
+    explicit MorassAudioProcessorEditor (MorassAudioProcessor&);
+    ~MorassAudioProcessorEditor() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -40,8 +40,8 @@ private:
     void showExportDialog();
     void updateABButtons();
 
-    VocalForgeAudioProcessor& processorRef;
-    vf::gui::VocalForgeLookAndFeel lookAndFeel;
+    MorassAudioProcessor& processorRef;
+    morass::gui::MorassLookAndFeel lookAndFeel;
     juce::TooltipWindow tooltipWindow { this, 600 };
 
     // Everything is parented to this fixed-size, transform-scaled holder.
@@ -72,10 +72,10 @@ private:
     std::unique_ptr<ButtonAttachment> gateAtt, hissAtt;
 
     // Visualisers
-    vf::gui::EqCurveDisplay eqDisplay { processorRef.getValueTreeState() };
-    vf::gui::LevelMeter inMeter  { vf::gui::LevelMeter::Mode::Level };
-    vf::gui::LevelMeter grMeter  { vf::gui::LevelMeter::Mode::GainReduction };
-    vf::gui::LevelMeter outMeter { vf::gui::LevelMeter::Mode::Level };
+    morass::gui::EqCurveDisplay eqDisplay { processorRef.getValueTreeState() };
+    morass::gui::LevelMeter inMeter  { morass::gui::LevelMeter::Mode::Level };
+    morass::gui::LevelMeter grMeter  { morass::gui::LevelMeter::Mode::GainReduction };
+    morass::gui::LevelMeter outMeter { morass::gui::LevelMeter::Mode::Level };
     juce::Label inMeterLabel, grMeterLabel, outMeterLabel;
 
     // Generated knob controls (parallel arrays).
@@ -89,5 +89,5 @@ private:
     static constexpr int designW = 900;
     static constexpr int designH = 1240;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VocalForgeAudioProcessorEditor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MorassAudioProcessorEditor)
 };

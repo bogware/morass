@@ -1,4 +1,4 @@
-; Inno Setup script for VocalForge (Windows).
+; Inno Setup script for Morass (Windows).
 ; Invoked by build_installer.ps1 with:
 ;   /DAppVersion=<x.y.z>  /DSourceRoot=<artefacts dir>  /DOutputDir=<dist dir>
 
@@ -6,13 +6,13 @@
   #define AppVersion "0.0.0"
 #endif
 #ifndef SourceRoot
-  #define SourceRoot "..\..\build\VocalForge_artefacts\Release"
+  #define SourceRoot "..\..\build\Morass_artefacts\Release"
 #endif
 #ifndef OutputDir
   #define OutputDir "..\..\dist"
 #endif
 
-#define AppName     "VocalForge"
+#define AppName     "Morass"
 #define Publisher   "Morass Audio"
 
 [Setup]

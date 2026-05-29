@@ -1,6 +1,6 @@
 # Architecture
 
-VocalForge is a JUCE audio-effect plugin. The design goal is a **clean separation
+Morass is a JUCE audio-effect plugin. The design goal is a **clean separation
 between DSP and everything else** so the audio engine can be reasoned about,
 unit-tested, and reused independently of the plugin host or UI.
 
@@ -13,7 +13,7 @@ unit-tested, and reused independently of the plugin host or UI.
             │  AU / AUv3 / VST3 / Standalone wrapper (JUCE)
             ▼
 ┌───────────────────────────────────────────────────────────┐
-│  VocalForgeAudioProcessor  (src/PluginProcessor.*)         │
+│  MorassAudioProcessor  (src/PluginProcessor.*)         │
 │   • owns the parameter tree (APVTS)                        │
 │   • owns the PresetManager                                 │
 │   • each block: APVTS → ChainSettings → chain.process()    │
@@ -21,7 +21,7 @@ unit-tested, and reused independently of the plugin host or UI.
             │                              │
             ▼                              ▼
 ┌──────────────────────────┐   ┌──────────────────────────────┐
-│ vf::VocalChain (src/dsp)  │   │ Editor (src/PluginEditor.*)   │
+│ morass::VocalChain (src/dsp)  │   │ Editor (src/PluginEditor.*)   │
 │  pure DSP, no host/UI dep │   │  data-driven knob UI          │
 │  → unit-tested in /tests  │   │  + PresetManager controls     │
 └──────────────────────────┘   └──────────────────────────────┘
@@ -29,11 +29,11 @@ unit-tested, and reused independently of the plugin host or UI.
 
 ## Key principle: DSP knows nothing about JUCE parameters
 
-`vf::VocalChain` is driven by a plain `vf::ChainSettings` struct, never by the
+`morass::VocalChain` is driven by a plain `morass::ChainSettings` struct, never by the
 `AudioProcessorValueTreeState`. The processor is the only place that reads
 parameters and translates them into a settings snapshot. This means:
 
-- The chain links into a **separate static library** (`VocalForgeDSP`) that only
+- The chain links into a **separate static library** (`MorassDSP`) that only
   depends on `juce_dsp` + `juce_audio_basics`.
 - `tests/dsp_smoke_test.cpp` exercises the chain with no plugin host at all.
 - The DSP can be ported or embedded elsewhere without dragging in UI code.
@@ -45,17 +45,17 @@ parameters and translates them into a settings snapshot. This means:
 | Stage | Implementation |
 |-------|----------------|
 | Input gain | `juce::dsp::Gain` |
-| Noise gate | `vf::dsp::NoiseGate` — channel-linked broadband gate (threshold/range/hold) |
-| Hiss-killer | `vf::dsp::HissKiller` — high-frequency downward expander (LR split) |
+| Noise gate | `morass::dsp::NoiseGate` — channel-linked broadband gate (threshold/range/hold) |
+| Hiss-killer | `morass::dsp::HissKiller` — high-frequency downward expander (LR split) |
 | High-pass | `juce::dsp::IIR` (12 dB/oct) |
-| Mic profile | `vf::dsp::MicProfile` — applies (target mic − source mic) response, scaled by amount |
+| Mic profile | `morass::dsp::MicProfile` — applies (target mic − source mic) response, scaled by amount |
 | EQ: low shelf, mud bell, presence bell, air shelf | `juce::dsp::IIR` peak/shelf; the two bells are optionally **dynamic** (side-chain band-pass detector modulates their gain) |
-| Compressor | `vf::dsp::VocalCompressor` — feed-forward, **lookahead** + **program-dependent release** + soft knee, per-channel detection; makeup gain after |
-| De-esser | `vf::dsp::DeEsser` — Linkwitz-Riley split-band sibilance control |
-| Exciter | `vf::dsp::Exciter` — high-passed `tanh` harmonics for air/sheen |
-| Saturation | `vf::dsp::Saturator` — `tanh` soft-clip with parallel mix, optionally **oversampled** (2×/4×, `juce::dsp::Oversampling`) |
-| Doubler | `vf::dsp::Doubler` — LFO-modulated dual short-delay stereo widener |
-| Reverb | `vf::dsp::ReverbEngine` — selectable Room/Plate (Freeverb voicings) or **Hall** (`FdnReverb`, 4-line feedback delay network), with pre-delay |
+| Compressor | `morass::dsp::VocalCompressor` — feed-forward, **lookahead** + **program-dependent release** + soft knee, per-channel detection; makeup gain after |
+| De-esser | `morass::dsp::DeEsser` — Linkwitz-Riley split-band sibilance control |
+| Exciter | `morass::dsp::Exciter` — high-passed `tanh` harmonics for air/sheen |
+| Saturation | `morass::dsp::Saturator` — `tanh` soft-clip with parallel mix, optionally **oversampled** (2×/4×, `juce::dsp::Oversampling`) |
+| Doubler | `morass::dsp::Doubler` — LFO-modulated dual short-delay stereo widener |
+| Reverb | `morass::dsp::ReverbEngine` — selectable Room/Plate (Freeverb voicings) or **Hall** (`FdnReverb`, 4-line feedback delay network), with pre-delay |
 | Output gain | `juce::dsp::Gain` |
 
 The clean-up (gate, hiss) and mic profile run in L/R before the M/S section; the
@@ -78,15 +78,15 @@ forwards it to the host via `setLatencySamples()` whenever it changes.
 
 `src/Parameters.h` is the **single source of truth**. It defines:
 
-- stable string IDs (`vf::id::*`) referenced by the processor, editor, and presets,
-- `vf::createParameterLayout()` — the full APVTS layout with ranges/units/defaults.
+- stable string IDs (`morass::id::*`) referenced by the processor, editor, and presets,
+- `morass::createParameterLayout()` — the full APVTS layout with ranges/units/defaults.
 
 Add a parameter once here and it flows automatically into the processor's
 `ChainSettings` mapping (one line), the auto-generated UI, and the preset system.
 
 ## Presets
 
-`vf::PresetManager` (`src/presets/`) manages two tiers:
+`morass::PresetManager` (`src/presets/`) manages two tiers:
 
 - **Factory presets** — compiled in via `FactoryPresets.h` as sparse
   (id → value) maps. Easy to extend toward a large library.
@@ -99,4 +99,4 @@ Presets are also exposed to the host as **programs** (`getNumPrograms` etc.).
 
 The editor is **data-driven**: a table of sections × parameter IDs
 (`PluginEditor.cpp`) generates a labelled, parameter-attached rotary knob for each
-entry. Custom drawing lives in `src/gui/VocalForgeLookAndFeel.h`.
+entry. Custom drawing lives in `src/gui/MorassLookAndFeel.h`.

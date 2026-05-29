@@ -1,8 +1,8 @@
-# VocalForge
+# Morass
 
 > A studio vocal-shaping plugin for Logic Pro and other DAWs — turn a raw vocal take into a polished, "professional studio stack" sound with one plugin and a deep library of presets.
 
-VocalForge is an audio effect plugin built on [JUCE](https://juce.com). It wraps a
+Morass is an audio effect plugin built on [JUCE](https://juce.com). It wraps a
 tuned chain of vocal-processing stages — high-pass, surgical/musical EQ, compression,
 de-essing, harmonic saturation, and reverb — behind a single set of musical macro
 controls and a growing factory preset library.
@@ -16,7 +16,7 @@ controls and a growing factory preset library.
 | **Build** | CMake ≥ 3.22 |
 | **License** | GPLv3 (see [Licensing](#licensing)) |
 
-> **Note:** *VocalForge* and *Morass Audio* are working names — rename in one place
+> **Note:** *Morass* and *Morass Audio* are working names — rename in one place
 > (`CMakeLists.txt`) when you settle on the real branding.
 
 ---
@@ -58,10 +58,10 @@ cmake --preset default
 cmake --build --preset default
 
 # Build a single format, e.g. just VST3
-cmake --build --preset default --target VocalForge_VST3
+cmake --build --preset default --target Morass_VST3
 ```
 
-Build artifacts land under `build/VocalForge_artefacts/<Config>/`.
+Build artifacts land under `build/Morass_artefacts/<Config>/`.
 
 > **About developing on Windows:** Logic Pro and Audio Units are macOS-only, and AU
 > plugins can only be *compiled* on a Mac. On Windows you can develop and test the
@@ -76,15 +76,15 @@ On a Mac, one command builds, installs, and validates the Audio Unit:
 bash scripts/build_and_install_macos.sh
 ```
 
-Then restart Logic and find it under **Audio FX → Morass Audio → VocalForge**. Full
+Then restart Logic and find it under **Audio FX → Morass Audio → Morass**. Full
 walkthrough (incl. CI-build path and troubleshooting):
 [`docs/TESTING_IN_LOGIC.md`](docs/TESTING_IN_LOGIC.md).
 
 ### Run the tests
 
 ```bash
-cmake --preset default -DVOCALFORGE_BUILD_TESTS=ON
-cmake --build --preset default --target VocalForgeTests
+cmake --preset default -DMORASS_BUILD_TESTS=ON
+cmake --build --preset default --target MorassTests
 ctest --preset default --output-on-failure
 ```
 
@@ -139,6 +139,6 @@ metering, mid/side, oversampling, A/B compare, etc.).
 
 This project is licensed **GPLv3** because it builds against the free/open-source
 edition of JUCE, whose terms require derived works to be GPL/AGPL. If you intend to
-ship VocalForge as a closed-source commercial product, you must obtain a
+ship Morass as a closed-source commercial product, you must obtain a
 [commercial JUCE license](https://juce.com/get-juce) and may then relicense your own
 source accordingly. See [`LICENSE`](LICENSE).

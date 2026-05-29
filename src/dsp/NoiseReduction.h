@@ -4,7 +4,7 @@
 #include <vector>
 #include <cmath>
 
-namespace vf::dsp
+namespace morass::dsp
 {
 /**
     Broadband noise gate.
@@ -193,4 +193,4 @@ private:
     std::vector<float> env;
     std::vector<float*> channelPtrs;
 };
-} // namespace vf::dsp
+} // namespace morass::dsp

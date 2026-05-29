@@ -53,8 +53,8 @@ These live in `CMakeLists.txt` and must stay **stable across releases** (changin
 them makes hosts treat the plugin as a different product and drops saved settings):
 
 - `PLUGIN_MANUFACTURER_CODE` (`Mrss`)
-- `PLUGIN_CODE` (`Vcfg`)
-- `BUNDLE_ID` (`com.morassaudio.vocalforge`)
+- `PLUGIN_CODE` (`Mora`)
+- `BUNDLE_ID` (`com.morassaudio.morass`)
 
 ## Validation
 
@@ -62,5 +62,5 @@ Before publishing, it's worth running Steinberg/JUCE's `pluginval` against the
 built artifacts (planned for CI in v1.0):
 
 ```bash
-pluginval --strictness-level 10 --validate path/to/VocalForge.vst3
+pluginval --strictness-level 10 --validate path/to/Morass.vst3
 ```

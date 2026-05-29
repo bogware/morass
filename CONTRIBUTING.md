@@ -1,6 +1,6 @@
-# Contributing to VocalForge
+# Contributing to Morass
 
-Thanks for helping shape VocalForge! This is a JUCE/C++ audio plugin — here's how
+Thanks for helping shape Morass! This is a JUCE/C++ audio plugin — here's how
 to get productive quickly.
 
 ## Getting set up

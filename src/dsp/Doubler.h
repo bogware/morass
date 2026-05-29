@@ -4,7 +4,7 @@
 #include <vector>
 #include <cmath>
 
-namespace vf::dsp
+namespace morass::dsp
 {
 /**
     Vocal doubler / widener.
@@ -99,4 +99,4 @@ private:
     float phaseL = 0.0f, phaseR = 1.0f, incL = 0.0f, incR = 0.0f;
     std::vector<float> bufL, bufR;
 };
-} // namespace vf::dsp
+} // namespace morass::dsp

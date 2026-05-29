@@ -5,7 +5,7 @@
 #include <array>
 #include <cmath>
 
-namespace vf::dsp
+namespace morass::dsp
 {
 /**
     A small 4-line feedback delay network (FDN) reverb with a Hadamard feedback
@@ -258,4 +258,4 @@ private:
     float widthAmt = 1.0f;
     int algo = 0;
 };
-} // namespace vf::dsp
+} // namespace morass::dsp

@@ -1,12 +1,12 @@
 # Presets
 
-VocalForge has two preset tiers, both managed by `vf::PresetManager`
+Morass has two preset tiers, both managed by `morass::PresetManager`
 (`src/presets/`).
 
 ## Factory presets (compiled in)
 
 Defined in [`src/presets/FactoryPresets.h`](../src/presets/FactoryPresets.h) as a
-list of `vf::Preset` — a name, **category**, tags, author, notes, plus a **sparse**
+list of `morass::Preset` — a name, **category**, tags, author, notes, plus a **sparse**
 map of `(parameter id → value)`. Any parameter a preset doesn't list is reset to
 its default before the preset is applied, so you only declare what you change.
 
@@ -40,19 +40,19 @@ Append an entry to the list returned by `getFactoryPresets()`:
 
 Rebuild — it appears in the preset menu and as a host program automatically.
 
-## Sharing format (`.vfpreset`)
+## Sharing format (`.morass`)
 
 Saved/exported presets are a small XML document that wraps the metadata and the
 full plugin state, so they survive sharing intact:
 
 ```xml
-<VocalForgePreset version="1" name="..." author="User" category="User" notes="...">
+<MorassPreset version="1" name="..." author="User" category="User" notes="...">
   <PARAMETERS> ... full APVTS state ... </PARAMETERS>
-</VocalForgePreset>
+</MorassPreset>
 ```
 
-Use **Export** to write the current settings to a `.vfpreset` file anywhere, and
-**Import** to pull one into your library. Legacy raw-state `.vfpreset` files (from
+Use **Export** to write the current settings to a `.morass` file anywhere, and
+**Import** to pull one into your library. Legacy raw-state `.morass` files (from
 v0.1) are still loadable.
 
 ## User presets (saved at runtime)
@@ -61,10 +61,10 @@ The **Save** button in the UI writes the current parameter state as XML to:
 
 | OS | Location |
 |----|----------|
-| macOS | `~/Library/Application Support/Morass Audio/VocalForge/Presets` |
-| Windows | `%APPDATA%\Morass Audio\VocalForge\Presets` |
+| macOS | `~/Library/Application Support/Morass Audio/Morass/Presets` |
+| Windows | `%APPDATA%\Morass Audio\Morass\Presets` |
 
-Files use the `.vfpreset` extension and are listed after the factory presets in
+Files use the `.morass` extension and are listed after the factory presets in
 the menu. User presets persist across sessions and DAWs.
 
 ## Roadmap

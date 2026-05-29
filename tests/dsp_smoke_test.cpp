@@ -1,5 +1,5 @@
 /*
-    Lightweight, dependency-free smoke tests for the VocalForge DSP chain.
+    Lightweight, dependency-free smoke tests for the Morass DSP chain.
 
     These run in CI via CTest. They don't assert exact audio output (that's for
     the ears / future golden-file tests) — they guard against the cheap-but-fatal
@@ -61,9 +61,9 @@ int main()
 
     // --- 1. Default settings: noise in -> finite, bounded out -----------------
     {
-        vf::VocalChain chain;
+        morass::VocalChain chain;
         chain.prepare (spec);
-        chain.setSettings (vf::ChainSettings {});
+        chain.setSettings (morass::ChainSettings {});
 
         juce::AudioBuffer<float> buffer (numChannels, blockSize);
         for (int block = 0; block < 64; ++block)
@@ -80,10 +80,10 @@ int main()
 
     // --- 2. Parameter sweep: extreme settings must not blow up ----------------
     {
-        vf::VocalChain chain;
+        morass::VocalChain chain;
         chain.prepare (spec);
 
-        vf::ChainSettings s;
+        morass::ChainSettings s;
         s.inputGainDb = 18.0f;  s.outputGainDb = 6.0f;
         s.hpFreq = 350.0f;
         s.lowShelfGainDb = 12.0f; s.lowMidGainDb = -12.0f;
@@ -110,10 +110,10 @@ int main()
         for (int algo = 0; algo <= 2; ++algo)
         for (int midSide = 0; midSide <= 1; ++midSide)
         {
-            vf::VocalChain chain;
+            morass::VocalChain chain;
             chain.prepare (spec);
 
-            vf::ChainSettings s;
+            morass::ChainSettings s;
             s.osQuality   = os;
             s.reverbAlgo  = algo;
             s.midSide     = (midSide != 0);
@@ -139,10 +139,10 @@ int main()
 
     // --- 2c. v1.0 studio modules stay finite ----------------------------------
     {
-        vf::VocalChain chain;
+        morass::VocalChain chain;
         chain.prepare (spec);
 
-        vf::ChainSettings s;
+        morass::ChainSettings s;
         s.gateOn = true;  s.gateThreshDb = -30.0f; s.gateRangeDb = 50.0f;
         s.hissOn = true;  s.hissThreshDb = -40.0f; s.hissAmount = 1.0f;
         s.micSource = 1;  s.micTarget = 4; s.micAmount = 1.0f;   // SM7B -> U87
@@ -190,8 +190,8 @@ int main()
         {
             // First call (unsized) then a second (in-place) call must both match.
             C::Ptr state = new C();
-            vf::dsp::assignBiquad (state, c.arr);
-            vf::dsp::assignBiquad (state, c.arr);   // exercises the in-place path
+            morass::dsp::assignBiquad (state, c.arr);
+            morass::dsp::assignBiquad (state, c.arr);   // exercises the in-place path
 
             check (state->coefficients.size() == c.ref->coefficients.size(),
                    juce::String ("assignBiquad size mismatch for ") + c.name);
@@ -203,10 +203,10 @@ int main()
 
     // --- 3. Bypass is a true passthrough --------------------------------------
     {
-        vf::VocalChain chain;
+        morass::VocalChain chain;
         chain.prepare (spec);
 
-        vf::ChainSettings s;
+        morass::ChainSettings s;
         s.bypass = true;
         chain.setSettings (s);
 
@@ -228,7 +228,7 @@ int main()
     }
 
     if (failures == 0)
-        std::cout << "All VocalForge DSP smoke tests passed.\n";
+        std::cout << "All Morass DSP smoke tests passed.\n";
 
     return failures == 0 ? 0 : 1;
 }

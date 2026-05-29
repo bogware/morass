@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Build VocalForge on macOS and install it into your personal plugin folders,
+# Build Morass on macOS and install it into your personal plugin folders,
 # then validate the Audio Unit so Logic Pro will load it.
 #
 # Usage:
@@ -20,10 +20,10 @@ cmake -B build -DCMAKE_BUILD_TYPE="$CONFIG"
 echo "==> Building"
 cmake --build build --config "$CONFIG" --parallel
 
-ART="build/VocalForge_artefacts/$CONFIG"
-AU="$ART/AU/VocalForge.component"
-AUV3="$ART/AUv3/VocalForge.appex"
-VST3="$ART/VST3/VocalForge.vst3"
+ART="build/Morass_artefacts/$CONFIG"
+AU="$ART/AU/Morass.component"
+AUV3="$ART/AUv3/Morass.appex"
+VST3="$ART/VST3/Morass.vst3"
 
 AU_DEST="$HOME/Library/Audio/Plug-Ins/Components"
 VST3_DEST="$HOME/Library/Audio/Plug-Ins/VST3"
@@ -51,9 +51,9 @@ killall -9 AudioComponentRegistrar >/dev/null 2>&1 || true
 
 # Validate the AU (type/subtype/manufacturer must match CMakeLists).
 echo "==> Validating Audio Unit (auval)"
-if auval -v aufx Vcfg Mrss; then
-  echo "==> PASS — VocalForge is ready. Restart Logic Pro and look under"
-  echo "    Audio FX > Morass Audio > VocalForge."
+if auval -v aufx Mora Mrss; then
+  echo "==> PASS — Morass is ready. Restart Logic Pro and look under"
+  echo "    Audio FX > Morass Audio > Morass."
 else
   echo "!!  auval reported problems — see docs/TESTING_IN_LOGIC.md for help."
   exit 1

@@ -10,71 +10,71 @@ namespace
 
     // The UI layout, top to bottom. Mirrors the signal-chain order.
     const std::vector<SectionSpec> sections = {
-        { "Input",      { { vf::id::inputGain }, { vf::id::hpFreq } } },
-        { "Clean Up",   { { vf::id::micAmount }, { vf::id::gateThresh }, { vf::id::gateRange },
-                          { vf::id::hissFreq }, { vf::id::hissThresh }, { vf::id::hissAmount } } },
-        { "EQ",         { { vf::id::lowShelfFreq }, { vf::id::lowShelfGain },
-                          { vf::id::lowMidFreq }, { vf::id::lowMidGain }, { vf::id::lowMidQ },
-                          { vf::id::lowMidDynThresh }, { vf::id::lowMidDynRange },
-                          { vf::id::presenceFreq }, { vf::id::presenceGain }, { vf::id::presenceQ },
-                          { vf::id::presenceDynThresh }, { vf::id::presenceDynRange },
-                          { vf::id::airFreq }, { vf::id::airGain } } },
-        { "Compressor", { { vf::id::compThresh }, { vf::id::compRatio }, { vf::id::compAttack },
-                          { vf::id::compRelease }, { vf::id::compMakeup }, { vf::id::compLookahead } } },
-        { "De-Esser",   { { vf::id::deEssFreq }, { vf::id::deEssThresh }, { vf::id::deEssAmount } } },
-        { "Saturation", { { vf::id::satDrive }, { vf::id::satMix } } },
-        { "Air & Width", { { vf::id::excFreq }, { vf::id::excAmount }, { vf::id::doublerAmount } } },
-        { "Reverb",     { { vf::id::reverbMix }, { vf::id::reverbSize },
-                          { vf::id::reverbDamping }, { vf::id::reverbWidth }, { vf::id::reverbPredelay } } },
-        { "Output",     { { vf::id::outputGain } } },
+        { "Input",      { { morass::id::inputGain }, { morass::id::hpFreq } } },
+        { "Clean Up",   { { morass::id::micAmount }, { morass::id::gateThresh }, { morass::id::gateRange },
+                          { morass::id::hissFreq }, { morass::id::hissThresh }, { morass::id::hissAmount } } },
+        { "EQ",         { { morass::id::lowShelfFreq }, { morass::id::lowShelfGain },
+                          { morass::id::lowMidFreq }, { morass::id::lowMidGain }, { morass::id::lowMidQ },
+                          { morass::id::lowMidDynThresh }, { morass::id::lowMidDynRange },
+                          { morass::id::presenceFreq }, { morass::id::presenceGain }, { morass::id::presenceQ },
+                          { morass::id::presenceDynThresh }, { morass::id::presenceDynRange },
+                          { morass::id::airFreq }, { morass::id::airGain } } },
+        { "Compressor", { { morass::id::compThresh }, { morass::id::compRatio }, { morass::id::compAttack },
+                          { morass::id::compRelease }, { morass::id::compMakeup }, { morass::id::compLookahead } } },
+        { "De-Esser",   { { morass::id::deEssFreq }, { morass::id::deEssThresh }, { morass::id::deEssAmount } } },
+        { "Saturation", { { morass::id::satDrive }, { morass::id::satMix } } },
+        { "Air & Width", { { morass::id::excFreq }, { morass::id::excAmount }, { morass::id::doublerAmount } } },
+        { "Reverb",     { { morass::id::reverbMix }, { morass::id::reverbSize },
+                          { morass::id::reverbDamping }, { morass::id::reverbWidth }, { morass::id::reverbPredelay } } },
+        { "Output",     { { morass::id::outputGain } } },
     };
 
     // Human-friendly tooltips per parameter.
     juce::String tooltipFor (const char* id, const juce::String& fallback)
     {
         static const std::unordered_map<std::string, juce::String> tips = {
-            { vf::id::inputGain,    "Trim the level going into the chain." },
-            { vf::id::hpFreq,       "High-pass filter — removes rumble and low-end mud below this frequency." },
-            { vf::id::lowShelfFreq, "Frequency of the low shelf (body / warmth)." },
-            { vf::id::lowShelfGain, "Boost or cut the low shelf — adds or removes weight." },
-            { vf::id::lowMidFreq,   "Centre frequency of the mud bell (200–500 Hz tames boxiness)." },
-            { vf::id::lowMidGain,   "Cut here to clear low-mid mud; boost for warmth." },
-            { vf::id::lowMidQ,      "Bandwidth of the mud bell — higher Q is narrower." },
-            { vf::id::presenceFreq, "Centre frequency of the presence bell (clarity / intelligibility)." },
-            { vf::id::presenceGain, "Boost to bring the vocal forward and add definition." },
-            { vf::id::presenceQ,    "Bandwidth of the presence bell." },
-            { vf::id::airFreq,      "Frequency of the air shelf (high-end sheen)." },
-            { vf::id::airGain,      "Add 'air' and sparkle up top, or tame harshness with a cut." },
-            { vf::id::compThresh,   "Level above which the compressor starts working." },
-            { vf::id::compRatio,    "How hard the compressor clamps signal above threshold." },
-            { vf::id::compAttack,   "How quickly the compressor reacts to transients." },
-            { vf::id::compRelease,  "How quickly the compressor lets go after the level drops." },
-            { vf::id::compMakeup,   "Make-up gain to restore loudness lost to compression." },
-            { vf::id::compLookahead,"Look-ahead time — catches transients before they hit (adds latency)." },
-            { vf::id::lowMidDynThresh, "Dynamic mud: level above which the mud bell engages." },
-            { vf::id::lowMidDynRange,  "Dynamic mud: how many dB the bell can move when triggered." },
-            { vf::id::presenceDynThresh,"Dynamic presence: level above which the presence bell engages." },
-            { vf::id::presenceDynRange, "Dynamic presence: how many dB the bell can move (tames harshness)." },
-            { vf::id::reverbPredelay,  "Delay before the reverb tail — adds depth without washing out the vocal." },
-            { vf::id::micAmount,    "How strongly the mic source->target shaping is applied." },
-            { vf::id::gateThresh,   "Noise gate: level below which the signal is attenuated." },
-            { vf::id::gateRange,    "Noise gate: how much the signal is attenuated when closed." },
-            { vf::id::hissFreq,     "Hiss-killer: crossover above which hiss is targeted." },
-            { vf::id::hissThresh,   "Hiss-killer: high-band level below which hiss is reduced." },
-            { vf::id::hissAmount,   "Hiss-killer: how aggressively the hiss band is attenuated." },
-            { vf::id::excFreq,      "Air exciter: frequency above which sparkle/harmonics are added." },
-            { vf::id::excAmount,    "Air exciter: amount of high-frequency sheen added." },
-            { vf::id::doublerAmount,"Vocal doubler: blend of the modulated stereo double-track." },
-            { vf::id::deEssFreq,    "Frequency where sibilance ('s'/'sh') lives." },
-            { vf::id::deEssThresh,  "Level above which sibilance is reduced." },
-            { vf::id::deEssAmount,  "How aggressively sibilance above threshold is tamed." },
-            { vf::id::satDrive,     "Amount of harmonic saturation / warmth." },
-            { vf::id::satMix,       "Blend of saturated vs dry signal (parallel)." },
-            { vf::id::reverbMix,    "Wet/dry balance of the reverb." },
-            { vf::id::reverbSize,   "Size of the reverberant space." },
-            { vf::id::reverbDamping,"How quickly high frequencies decay in the reverb." },
-            { vf::id::reverbWidth,  "Stereo width of the reverb tail." },
-            { vf::id::outputGain,   "Final output trim." },
+            { morass::id::inputGain,    "Trim the level going into the chain." },
+            { morass::id::hpFreq,       "High-pass filter — removes rumble and low-end mud below this frequency." },
+            { morass::id::lowShelfFreq, "Frequency of the low shelf (body / warmth)." },
+            { morass::id::lowShelfGain, "Boost or cut the low shelf — adds or removes weight." },
+            { morass::id::lowMidFreq,   "Centre frequency of the mud bell (200–500 Hz tames boxiness)." },
+            { morass::id::lowMidGain,   "Cut here to clear low-mid mud; boost for warmth." },
+            { morass::id::lowMidQ,      "Bandwidth of the mud bell — higher Q is narrower." },
+            { morass::id::presenceFreq, "Centre frequency of the presence bell (clarity / intelligibility)." },
+            { morass::id::presenceGain, "Boost to bring the vocal forward and add definition." },
+            { morass::id::presenceQ,    "Bandwidth of the presence bell." },
+            { morass::id::airFreq,      "Frequency of the air shelf (high-end sheen)." },
+            { morass::id::airGain,      "Add 'air' and sparkle up top, or tame harshness with a cut." },
+            { morass::id::compThresh,   "Level above which the compressor starts working." },
+            { morass::id::compRatio,    "How hard the compressor clamps signal above threshold." },
+            { morass::id::compAttack,   "How quickly the compressor reacts to transients." },
+            { morass::id::compRelease,  "How quickly the compressor lets go after the level drops." },
+            { morass::id::compMakeup,   "Make-up gain to restore loudness lost to compression." },
+            { morass::id::compLookahead,"Look-ahead time — catches transients before they hit (adds latency)." },
+            { morass::id::lowMidDynThresh, "Dynamic mud: level above which the mud bell engages." },
+            { morass::id::lowMidDynRange,  "Dynamic mud: how many dB the bell can move when triggered." },
+            { morass::id::presenceDynThresh,"Dynamic presence: level above which the presence bell engages." },
+            { morass::id::presenceDynRange, "Dynamic presence: how many dB the bell can move (tames harshness)." },
+            { morass::id::reverbPredelay,  "Delay before the reverb tail — adds depth without washing out the vocal." },
+            { morass::id::micAmount,    "How strongly the mic source->target shaping is applied." },
+            { morass::id::gateThresh,   "Noise gate: level below which the signal is attenuated." },
+            { morass::id::gateRange,    "Noise gate: how much the signal is attenuated when closed." },
+            { morass::id::hissFreq,     "Hiss-killer: crossover above which hiss is targeted." },
+            { morass::id::hissThresh,   "Hiss-killer: high-band level below which hiss is reduced." },
+            { morass::id::hissAmount,   "Hiss-killer: how aggressively the hiss band is attenuated." },
+            { morass::id::excFreq,      "Air exciter: frequency above which sparkle/harmonics are added." },
+            { morass::id::excAmount,    "Air exciter: amount of high-frequency sheen added." },
+            { morass::id::doublerAmount,"Vocal doubler: blend of the modulated stereo double-track." },
+            { morass::id::deEssFreq,    "Frequency where sibilance ('s'/'sh') lives." },
+            { morass::id::deEssThresh,  "Level above which sibilance is reduced." },
+            { morass::id::deEssAmount,  "How aggressively sibilance above threshold is tamed." },
+            { morass::id::satDrive,     "Amount of harmonic saturation / warmth." },
+            { morass::id::satMix,       "Blend of saturated vs dry signal (parallel)." },
+            { morass::id::reverbMix,    "Wet/dry balance of the reverb." },
+            { morass::id::reverbSize,   "Size of the reverberant space." },
+            { morass::id::reverbDamping,"How quickly high frequencies decay in the reverb." },
+            { morass::id::reverbWidth,  "Stereo width of the reverb tail." },
+            { morass::id::outputGain,   "Final output trim." },
         };
 
         const auto it = tips.find (id);
@@ -84,13 +84,13 @@ namespace
     constexpr int pad = 12, knobW = 70, knobH = 74, headerH = 18, gap = 4;
 }
 
-VocalForgeAudioProcessorEditor::VocalForgeAudioProcessorEditor (VocalForgeAudioProcessor& p)
+MorassAudioProcessorEditor::MorassAudioProcessorEditor (MorassAudioProcessor& p)
     : AudioProcessorEditor (&p), processorRef (p)
 {
     setLookAndFeel (&lookAndFeel);
     addAndMakeVisible (content);
 
-    titleLabel.setText ("VocalForge", juce::dontSendNotification);
+    titleLabel.setText ("Morass", juce::dontSendNotification);
     titleLabel.setFont (juce::Font (juce::FontOptions (20.0f, juce::Font::bold)));
     content.addAndMakeVisible (titleLabel);
 
@@ -128,15 +128,15 @@ VocalForgeAudioProcessorEditor::VocalForgeAudioProcessorEditor (VocalForgeAudioP
 
     content.addAndMakeVisible (importButton);
     content.addAndMakeVisible (exportButton);
-    importButton.setTooltip ("Import a .vfpreset file into your library.");
-    exportButton.setTooltip ("Export the current settings to a shareable .vfpreset file.");
+    importButton.setTooltip ("Import a .morass file into your library.");
+    exportButton.setTooltip ("Export the current settings to a shareable .morass file.");
     importButton.onClick = [this] { showImportDialog(); };
     exportButton.onClick = [this] { showExportDialog(); };
 
     content.addAndMakeVisible (bypassButton);
     bypassButton.setTooltip ("Bypass all processing.");
     bypassAttachment = std::make_unique<ButtonAttachment> (
-        processorRef.getValueTreeState(), vf::id::bypass, bypassButton);
+        processorRef.getValueTreeState(), morass::id::bypass, bypassButton);
 
     // --- Global strip: routing/quality choices + dynamic-EQ toggles ---
     auto& apvts = processorRef.getValueTreeState();
@@ -163,31 +163,31 @@ VocalForgeAudioProcessorEditor::VocalForgeAudioProcessorEditor (VocalForgeAudioP
     setupChoice (algoLabel, algoBox, "Reverb", { "Room", "Plate", "Hall" },
                  "Reverb algorithm: Room/Plate (Schroeder) or Hall (feedback delay network).");
 
-    modeAtt = std::make_unique<ComboBoxAttachment> (apvts, vf::id::procMode, modeBox);
-    osAtt   = std::make_unique<ComboBoxAttachment> (apvts, vf::id::osQuality, osBox);
-    algoAtt = std::make_unique<ComboBoxAttachment> (apvts, vf::id::reverbAlgo, algoBox);
+    modeAtt = std::make_unique<ComboBoxAttachment> (apvts, morass::id::procMode, modeBox);
+    osAtt   = std::make_unique<ComboBoxAttachment> (apvts, morass::id::osQuality, osBox);
+    algoAtt = std::make_unique<ComboBoxAttachment> (apvts, morass::id::reverbAlgo, algoBox);
 
     mudDynButton.setTooltip ("Make the low-mid (mud) bell dynamic — engages only when triggered.");
     presDynButton.setTooltip ("Make the presence bell dynamic — tames harshness only when it spikes.");
     content.addAndMakeVisible (mudDynButton);
     content.addAndMakeVisible (presDynButton);
-    mudDynAtt  = std::make_unique<ButtonAttachment> (apvts, vf::id::lowMidDynOn, mudDynButton);
-    presDynAtt = std::make_unique<ButtonAttachment> (apvts, vf::id::presenceDynOn, presDynButton);
+    mudDynAtt  = std::make_unique<ButtonAttachment> (apvts, morass::id::lowMidDynOn, mudDynButton);
+    presDynAtt = std::make_unique<ButtonAttachment> (apvts, morass::id::presenceDynOn, presDynButton);
 
     // --- Global strip 2: mic modeling + clean-up toggles ---
-    setupChoice (micSourceLabel, micSourceBox, "Mic In", vf::id::micNames(),
+    setupChoice (micSourceLabel, micSourceBox, "Mic In", morass::id::micNames(),
                  "The microphone you recorded with.");
-    setupChoice (micTargetLabel, micTargetBox, "-> Target", vf::id::micNames(),
+    setupChoice (micTargetLabel, micTargetBox, "-> Target", morass::id::micNames(),
                  "Model the sound of this target mic (leave Neutral to just flatten the source).");
-    micSourceAtt = std::make_unique<ComboBoxAttachment> (apvts, vf::id::micSource, micSourceBox);
-    micTargetAtt = std::make_unique<ComboBoxAttachment> (apvts, vf::id::micTarget, micTargetBox);
+    micSourceAtt = std::make_unique<ComboBoxAttachment> (apvts, morass::id::micSource, micSourceBox);
+    micTargetAtt = std::make_unique<ComboBoxAttachment> (apvts, morass::id::micTarget, micTargetBox);
 
     gateButton.setTooltip ("Enable the broadband noise gate.");
     hissButton.setTooltip ("Enable the high-frequency hiss-killer.");
     content.addAndMakeVisible (gateButton);
     content.addAndMakeVisible (hissButton);
-    gateAtt = std::make_unique<ButtonAttachment> (apvts, vf::id::gateOn, gateButton);
-    hissAtt = std::make_unique<ButtonAttachment> (apvts, vf::id::hissOn, hissButton);
+    gateAtt = std::make_unique<ButtonAttachment> (apvts, morass::id::gateOn, gateButton);
+    hissAtt = std::make_unique<ButtonAttachment> (apvts, morass::id::hissOn, hissButton);
 
     // --- Visualisers ---
     content.addAndMakeVisible (eqDisplay);
@@ -223,13 +223,13 @@ VocalForgeAudioProcessorEditor::VocalForgeAudioProcessorEditor (VocalForgeAudioP
     startTimerHz (30);
 }
 
-VocalForgeAudioProcessorEditor::~VocalForgeAudioProcessorEditor()
+MorassAudioProcessorEditor::~MorassAudioProcessorEditor()
 {
     stopTimer();
     setLookAndFeel (nullptr);
 }
 
-void VocalForgeAudioProcessorEditor::timerCallback()
+void MorassAudioProcessorEditor::timerCallback()
 {
     inMeter.setLevelDb  (processorRef.getInputLevelDb());
     outMeter.setLevelDb (processorRef.getOutputLevelDb());
@@ -239,14 +239,14 @@ void VocalForgeAudioProcessorEditor::timerCallback()
     updatePresetDisplay();   // reflect host program / state-restore changes
 }
 
-void VocalForgeAudioProcessorEditor::updateABButtons()
+void MorassAudioProcessorEditor::updateABButtons()
 {
     const bool usingB = processorRef.isUsingB();
     aButton.setToggleState (! usingB, juce::dontSendNotification);
     bButton.setToggleState (usingB,   juce::dontSendNotification);
 }
 
-void VocalForgeAudioProcessorEditor::buildControls()
+void MorassAudioProcessorEditor::buildControls()
 {
     auto& apvts = processorRef.getValueTreeState();
 
@@ -280,7 +280,7 @@ void VocalForgeAudioProcessorEditor::buildControls()
     }
 }
 
-void VocalForgeAudioProcessorEditor::updatePresetDisplay()
+void MorassAudioProcessorEditor::updatePresetDisplay()
 {
     auto& pm = processorRef.getPresetManager();
     const auto name = pm.getCurrentPresetName();
@@ -294,7 +294,7 @@ void VocalForgeAudioProcessorEditor::updatePresetDisplay()
     presetButton.setTooltip (tip);
 }
 
-void VocalForgeAudioProcessorEditor::stepPreset (int direction)
+void MorassAudioProcessorEditor::stepPreset (int direction)
 {
     auto& pm = processorRef.getPresetManager();
     const int n = pm.getNumPresets();
@@ -305,7 +305,7 @@ void VocalForgeAudioProcessorEditor::stepPreset (int direction)
     updatePresetDisplay();
 }
 
-void VocalForgeAudioProcessorEditor::showPresetMenu()
+void MorassAudioProcessorEditor::showPresetMenu()
 {
     auto& pm = processorRef.getPresetManager();
     pm.refreshUserPresets();   // pick up any externally added/removed user presets
@@ -331,7 +331,7 @@ void VocalForgeAudioProcessorEditor::showPresetMenu()
         });
 }
 
-void VocalForgeAudioProcessorEditor::showSavePresetDialog()
+void MorassAudioProcessorEditor::showSavePresetDialog()
 {
     auto* aw = new juce::AlertWindow ("Save Preset",
                                       "Name this preset (saved to your User category):",
@@ -359,10 +359,10 @@ void VocalForgeAudioProcessorEditor::showSavePresetDialog()
         true);
 }
 
-void VocalForgeAudioProcessorEditor::showImportDialog()
+void MorassAudioProcessorEditor::showImportDialog()
 {
     fileChooser = std::make_shared<juce::FileChooser> (
-        "Import a VocalForge preset", juce::File(), juce::String ("*.vfpreset"));
+        "Import a Morass preset", juce::File(), juce::String ("*.morass"));
 
     fileChooser->launchAsync (juce::FileBrowserComponent::openMode
                                   | juce::FileBrowserComponent::canSelectFiles,
@@ -377,15 +377,15 @@ void VocalForgeAudioProcessorEditor::showImportDialog()
         });
 }
 
-void VocalForgeAudioProcessorEditor::showExportDialog()
+void MorassAudioProcessorEditor::showExportDialog()
 {
     auto& pm = processorRef.getPresetManager();
     const auto suggested = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory)
                                .getChildFile (juce::File::createLegalFileName (
-                                   pm.getCurrentPresetName()) + ".vfpreset");
+                                   pm.getCurrentPresetName()) + ".morass");
 
     fileChooser = std::make_shared<juce::FileChooser> (
-        "Export the current settings", suggested, juce::String ("*.vfpreset"));
+        "Export the current settings", suggested, juce::String ("*.morass"));
 
     fileChooser->launchAsync (juce::FileBrowserComponent::saveMode
                                   | juce::FileBrowserComponent::canSelectFiles
@@ -396,7 +396,7 @@ void VocalForgeAudioProcessorEditor::showExportDialog()
             if (file != juce::File())
             {
                 if (file.getFileExtension().isEmpty())
-                    file = file.withFileExtension (".vfpreset");
+                    file = file.withFileExtension (".morass");
                 auto& mgr = processorRef.getPresetManager();
                 mgr.exportPreset (file, mgr.getCurrentPresetName(), "User",
                                   mgr.getCurrentPresetNotes());
@@ -404,21 +404,21 @@ void VocalForgeAudioProcessorEditor::showExportDialog()
         });
 }
 
-void VocalForgeAudioProcessorEditor::paint (juce::Graphics& g)
+void MorassAudioProcessorEditor::paint (juce::Graphics& g)
 {
     // `content` is transparent, so this dark fill shows through behind every
     // child control (and in any aspect-ratio slivers).
     g.fillAll (lookAndFeel.bg);
 }
 
-void VocalForgeAudioProcessorEditor::resized()
+void MorassAudioProcessorEditor::resized()
 {
     const float scale = (float) getWidth() / (float) designW;
     content.setTransform (juce::AffineTransform::scale (scale));
     content.setBounds (0, 0, designW, designH);
 }
 
-void VocalForgeAudioProcessorEditor::layoutContent()
+void MorassAudioProcessorEditor::layoutContent()
 {
     auto area = juce::Rectangle<int> (0, 0, designW, designH).reduced (pad);
 
@@ -476,7 +476,7 @@ void VocalForgeAudioProcessorEditor::layoutContent()
 
     meterStrip.removeFromLeft (8);
     const int meterW = (meterStrip.getWidth() - 2 * 6) / 3;
-    auto placeMeter = [&] (juce::Label& label, vf::gui::LevelMeter& meter)
+    auto placeMeter = [&] (juce::Label& label, morass::gui::LevelMeter& meter)
     {
         auto col = meterStrip.removeFromLeft (meterW);
         label.setBounds (col.removeFromBottom (14));

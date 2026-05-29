@@ -2,13 +2,13 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
-namespace vf::gui
+namespace morass::gui
 {
 /** Dark, modern look with arc-style rotary knobs. */
-class VocalForgeLookAndFeel : public juce::LookAndFeel_V4
+class MorassLookAndFeel : public juce::LookAndFeel_V4
 {
 public:
-    VocalForgeLookAndFeel()
+    MorassLookAndFeel()
     {
         setColour (juce::ResizableWindow::backgroundColourId, bg);
         setColour (juce::Slider::textBoxTextColourId,        text);
@@ -68,4 +68,4 @@ public:
     const juce::Colour accent { accentHex };
     const juce::Colour text   { textHex };
 };
-} // namespace vf::gui
+} // namespace morass::gui

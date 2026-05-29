@@ -4,7 +4,7 @@
 #include <map>
 #include <vector>
 
-namespace vf
+namespace morass
 {
 /** A named, categorised, sparse snapshot of parameter values (plain units). */
 struct Preset
@@ -22,7 +22,7 @@ struct Preset
 
     Factory presets are compiled in (see FactoryPresets.h) and carry category /
     tag / notes metadata. User presets are saved as a small wrapped XML document
-    (`.vfpreset`) that embeds both the metadata and the full APVTS state, so they
+    (`.morass`) that embeds both the metadata and the full APVTS state, so they
     can be shared and re-imported with their metadata intact.
 
     Presets are also exposed to the host as programs.
@@ -77,7 +77,7 @@ public:
                        const juce::String& category = "User",
                        const juce::String& notes = {}) const;
 
-    /** Load a .vfpreset (or legacy raw-state) file. If copyToLibrary, also copies
+    /** Load a .morass (or legacy raw-state) file. If copyToLibrary, also copies
         it into the user preset folder. Returns the resulting preset index or -1. */
     int importPreset (const juce::File& file, bool copyToLibrary);
 
@@ -103,9 +103,9 @@ private:
     int currentIndex = 0;
     Preset currentInfo;     // metadata of the currently loaded preset
 
-    static constexpr const char* presetExtension = ".vfpreset";
-    static constexpr const char* rootTag = "VocalForgePreset";
+    static constexpr const char* presetExtension = ".morass";
+    static constexpr const char* rootTag = "MorassPreset";
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PresetManager)
 };
-} // namespace vf
+} // namespace morass

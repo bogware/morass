@@ -35,7 +35,7 @@ namespace
     {
     public:
         StubProcessor()
-            : apvts (*this, nullptr, "PARAMETERS", vf::createParameterLayout()) {}
+            : apvts (*this, nullptr, "PARAMETERS", morass::createParameterLayout()) {}
 
         const juce::String getName() const override { return "Stub"; }
         void prepareToPlay (double, int) override {}
@@ -71,7 +71,7 @@ int main()
 
     StubProcessor stub;
     auto& apvts = stub.apvts;
-    vf::PresetManager pm (stub, apvts);
+    morass::PresetManager pm (stub, apvts);
 
     // --- 1. Library size + categories ----------------------------------------
     check (pm.getNumFactoryPresets() >= 100,
@@ -121,20 +121,20 @@ int main()
     // --- 4. Export -> reset -> import round-trip ------------------------------
     {
         pm.loadPreset ("Modern Diva");
-        const float presBefore = rawValue (apvts, vf::id::presenceGain);
-        const float satBefore  = rawValue (apvts, vf::id::satMix);
+        const float presBefore = rawValue (apvts, morass::id::presenceGain);
+        const float satBefore  = rawValue (apvts, morass::id::satMix);
 
-        auto tmp = juce::File::createTempFile ("vfpreset");
+        auto tmp = juce::File::createTempFile ("morass");
         check (pm.exportPreset (tmp, "RoundTrip", "User", "test notes"), "exportPreset failed");
 
         pm.resetToDefault();
-        check (std::abs (rawValue (apvts, vf::id::presenceGain) - presBefore) > 0.01f,
+        check (std::abs (rawValue (apvts, morass::id::presenceGain) - presBefore) > 0.01f,
                "reset did not change parameters (test setup issue)");
 
         check (pm.importPreset (tmp, false) >= -1, "importPreset returned error");
-        check (std::abs (rawValue (apvts, vf::id::presenceGain) - presBefore) < 0.01f,
+        check (std::abs (rawValue (apvts, morass::id::presenceGain) - presBefore) < 0.01f,
                "round-trip did not restore presenceGain");
-        check (std::abs (rawValue (apvts, vf::id::satMix) - satBefore) < 0.01f,
+        check (std::abs (rawValue (apvts, morass::id::satMix) - satBefore) < 0.01f,
                "round-trip did not restore satMix");
 
         tmp.deleteFile();
@@ -154,7 +154,7 @@ int main()
     }
 
     if (failures == 0)
-        std::cout << "All VocalForge preset tests passed ("
+        std::cout << "All Morass preset tests passed ("
                   << pm.getNumFactoryPresets() << " factory presets).\n";
 
     return failures == 0 ? 0 : 1;
