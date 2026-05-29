@@ -38,13 +38,18 @@ jobs:
 
       - name: Install Linux dependencies
         if: matrix.os == 'linux'
+        continue-on-error: true
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential cmake ninja-build pkg-config \
-            libasound2-dev libjack-jackd2-dev \
-            libx11-dev libxext-dev libxinerama-dev libxrandr-dev libxcursor-dev libxcomposite-dev \
-            libfreetype6-dev libfontconfig1-dev libgl1-mesa-dev libcurl4-openssl-dev unzip curl
+          if command -v apt-get >/dev/null && sudo -n true 2>/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends \
+              build-essential cmake ninja-build pkg-config \
+              libasound2-dev libjack-jackd2-dev \
+              libx11-dev libxext-dev libxinerama-dev libxrandr-dev libxcursor-dev libxcomposite-dev \
+              libfreetype6-dev libfontconfig1-dev libgl1-mesa-dev libcurl4-openssl-dev unzip curl
+          else
+            echo "Skipping apt install (no passwordless sudo / apt); assuming deps are preinstalled on the runner."
+          fi
 
       - name: Cache JUCE / _deps
         uses: actions/cache@v4
