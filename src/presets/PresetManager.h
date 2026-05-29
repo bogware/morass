@@ -49,6 +49,12 @@ public:
 
     int getCurrentPresetIndex() const noexcept { return currentIndex; }
     juce::String getCurrentPresetName() const;
+
+    /** Set the displayed preset metadata without applying it (used on state
+        restore, where the parameters are already loaded). */
+    void setCurrentInfo (const juce::String& name,
+                         const juce::String& category,
+                         const juce::String& notes);
     juce::String getCurrentPresetNotes() const;
     juce::String getCurrentPresetCategory() const;
 

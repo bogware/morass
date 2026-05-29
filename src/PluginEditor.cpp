@@ -209,6 +209,7 @@ void VocalForgeAudioProcessorEditor::timerCallback()
     grMeter.setLevelDb  (processorRef.getGainReductionDb());
     eqDisplay.refresh();
     updateABButtons();
+    updatePresetDisplay();   // reflect host program / state-restore changes
 }
 
 void VocalForgeAudioProcessorEditor::updateABButtons()

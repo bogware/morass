@@ -109,6 +109,19 @@ Preset PresetManager::getPresetInfo (int index) const
     return p;
 }
 
+void PresetManager::setCurrentInfo (const juce::String& name,
+                                    const juce::String& category,
+                                    const juce::String& notes)
+{
+    currentInfo.name = name;
+    currentInfo.category = category;
+    currentInfo.notes = notes;
+
+    const int idx = getAllPresetNames().indexOf (name);
+    if (idx >= 0)
+        currentIndex = idx;
+}
+
 juce::String PresetManager::getCurrentPresetName() const     { return currentInfo.name; }
 juce::String PresetManager::getCurrentPresetNotes() const    { return currentInfo.notes; }
 juce::String PresetManager::getCurrentPresetCategory() const { return currentInfo.category; }

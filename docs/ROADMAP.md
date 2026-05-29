@@ -35,11 +35,20 @@ This is what comes next.
 - [x] Per-preset category / tags / author / notes metadata
 - [x] Preset round-trip unit test (validates every preset's IDs, ranges, recall)
 
+## v0.5 — Logic Pro readiness ✅
+- [x] Full session-state persistence (live params + A/B slots + current preset)
+- [x] macOS build-and-install script (`scripts/build_and_install_macos.sh`) that
+      installs the AU/VST3 and runs `auval`
+- [x] `pluginval` validation of the VST3 in CI (macOS + Windows)
+- [x] Logic Pro testing guide ([`docs/TESTING_IN_LOGIC.md`](TESTING_IN_LOGIC.md))
+- [x] Version bumped to 0.5.0
+
 ## v1.0 — Release readiness
 - [ ] Real GPLv3 text vendored (or commercial JUCE license + relicense)
 - [ ] Apple Developer ID signing + notarization wired to live secrets
 - [ ] Windows code-signing certificate wired up
-- [ ] `pluginval` strictness level 10 in CI
+- [ ] `pluginval` strictness level 10 in CI (currently level 8)
+- [ ] AU validation (`auval`) wired into macOS CI
 - [ ] Golden-file audio regression tests
 - [ ] User manual + marketing site
 

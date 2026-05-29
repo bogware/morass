@@ -68,6 +68,18 @@ Build artifacts land under `build/VocalForge_artefacts/<Config>/`.
 > identical DSP via the **VST3** and **Standalone** targets; the macOS CI runner
 > produces the real **AU/AUv3** builds. See the GitHub Actions workflows.
 
+### Trying it in Logic Pro
+
+On a Mac, one command builds, installs, and validates the Audio Unit:
+
+```bash
+bash scripts/build_and_install_macos.sh
+```
+
+Then restart Logic and find it under **Audio FX → Morass Audio → VocalForge**. Full
+walkthrough (incl. CI-build path and troubleshooting):
+[`docs/TESTING_IN_LOGIC.md`](docs/TESTING_IN_LOGIC.md).
+
 ### Run the tests
 
 ```bash

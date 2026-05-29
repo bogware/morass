@@ -179,15 +179,61 @@ const juce::String VocalForgeAudioProcessor::getProgramName (int index)
 //==============================================================================
 void VocalForgeAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
-    if (auto xml = apvts.copyState().createXml())
-        copyXmlToBinary (*xml, destData);
+    // Keep the active A/B slot in sync with the live parameters before saving.
+    (usingB ? stateB : stateA) = apvts.copyState();
+
+    juce::XmlElement root ("VocalForgeState");
+    root.setAttribute ("version", 1);
+    root.setAttribute ("usingB", usingB ? 1 : 0);
+    root.setAttribute ("presetName", presetManager.getCurrentPresetName());
+    root.setAttribute ("presetCategory", presetManager.getCurrentPresetCategory());
+    root.setAttribute ("presetNotes", presetManager.getCurrentPresetNotes());
+
+    if (auto live = apvts.copyState().createXml())
+        root.addChildElement (live.release());
+
+    auto* slotA = new juce::XmlElement ("SlotA");
+    if (auto x = stateA.createXml()) slotA->addChildElement (x.release());
+    root.addChildElement (slotA);
+
+    auto* slotB = new juce::XmlElement ("SlotB");
+    if (auto x = stateB.createXml()) slotB->addChildElement (x.release());
+    root.addChildElement (slotB);
+
+    copyXmlToBinary (root, destData);
 }
 
 void VocalForgeAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
-    if (auto xml = getXmlFromBinary (data, sizeInBytes))
-        if (xml->hasTagName (apvts.state.getType()))
-            apvts.replaceState (juce::ValueTree::fromXml (*xml));
+    auto xml = getXmlFromBinary (data, sizeInBytes);
+    if (xml == nullptr)
+        return;
+
+    const auto stateType = apvts.state.getType();
+
+    if (xml->hasTagName ("VocalForgeState"))
+    {
+        usingB = xml->getIntAttribute ("usingB", 0) != 0;
+
+        if (auto* params = xml->getChildByName (stateType))
+            apvts.replaceState (juce::ValueTree::fromXml (*params));
+
+        if (auto* a = xml->getChildByName ("SlotA"))
+            if (auto* p = a->getChildByName (stateType))
+                stateA = juce::ValueTree::fromXml (*p);
+
+        if (auto* b = xml->getChildByName ("SlotB"))
+            if (auto* p = b->getChildByName (stateType))
+                stateB = juce::ValueTree::fromXml (*p);
+
+        presetManager.setCurrentInfo (xml->getStringAttribute ("presetName"),
+                                      xml->getStringAttribute ("presetCategory"),
+                                      xml->getStringAttribute ("presetNotes"));
+    }
+    else if (xml->hasTagName (stateType))   // legacy: bare parameter state
+    {
+        apvts.replaceState (juce::ValueTree::fromXml (*xml));
+    }
 }
 
 //==============================================================================
