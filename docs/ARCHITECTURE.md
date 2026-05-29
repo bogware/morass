@@ -45,13 +45,21 @@ parameters and translates them into a settings snapshot. This means:
 | Stage | Implementation |
 |-------|----------------|
 | Input gain | `juce::dsp::Gain` |
+| Noise gate | `vf::dsp::NoiseGate` — channel-linked broadband gate (threshold/range/hold) |
+| Hiss-killer | `vf::dsp::HissKiller` — high-frequency downward expander (LR split) |
 | High-pass | `juce::dsp::IIR` (12 dB/oct) |
+| Mic profile | `vf::dsp::MicProfile` — applies (target mic − source mic) response, scaled by amount |
 | EQ: low shelf, mud bell, presence bell, air shelf | `juce::dsp::IIR` peak/shelf; the two bells are optionally **dynamic** (side-chain band-pass detector modulates their gain) |
 | Compressor | `vf::dsp::VocalCompressor` — feed-forward, **lookahead** + **program-dependent release** + soft knee, per-channel detection; makeup gain after |
 | De-esser | `vf::dsp::DeEsser` — Linkwitz-Riley split-band sibilance control |
+| Exciter | `vf::dsp::Exciter` — high-passed `tanh` harmonics for air/sheen |
 | Saturation | `vf::dsp::Saturator` — `tanh` soft-clip with parallel mix, optionally **oversampled** (2×/4×, `juce::dsp::Oversampling`) |
+| Doubler | `vf::dsp::Doubler` — LFO-modulated dual short-delay stereo widener |
 | Reverb | `vf::dsp::ReverbEngine` — selectable Room/Plate (Freeverb voicings) or **Hall** (`FdnReverb`, 4-line feedback delay network), with pre-delay |
 | Output gain | `juce::dsp::Gain` |
+
+The clean-up (gate, hiss) and mic profile run in L/R before the M/S section; the
+exciter, saturation and doubler run in L/R after it.
 
 Filter coefficients are only recomputed when an EQ/HP parameter actually changes
 (`filtersDirty` flag), so calling `setSettings()` every block stays cheap. Dynamic

@@ -5,6 +5,10 @@
 #include "dsp/Saturator.h"
 #include "dsp/VocalCompressor.h"
 #include "dsp/ReverbEngine.h"
+#include "dsp/NoiseReduction.h"
+#include "dsp/MicProfile.h"
+#include "dsp/Exciter.h"
+#include "dsp/Doubler.h"
 #include <atomic>
 #include <memory>
 
@@ -59,6 +63,18 @@ struct ChainSettings
     float lowMidDynThreshDb = -30.0f, lowMidDynRangeDb = 6.0f;
     bool  presenceDyn = false;
     float presenceDynThreshDb = -24.0f, presenceDynRangeDb = 6.0f;
+
+    // v1.0 — studio modules
+    bool  gateOn = false;
+    float gateThreshDb = -45.0f, gateRangeDb = 40.0f;
+    bool  hissOn = false;
+    float hissFreq = 4500.0f, hissThreshDb = -50.0f, hissAmount = 0.5f; // amount 0..1
+
+    int   micSource = 0, micTarget = 0;  // indices into the mic catalogue
+    float micAmount = 1.0f;              // 0..1
+
+    float excFreq = 5000.0f, excAmount = 0.0f;  // amount 0..1
+    float doublerAmount = 0.0f;                 // 0..1
 };
 
 /**
@@ -113,10 +129,15 @@ private:
     ChainSettings settings;
 
     juce::dsp::Gain<float> inputGain, makeupGain, outputGain;
+    dsp::NoiseGate noiseGate;
+    dsp::HissKiller hissKiller;
+    dsp::MicProfile micProfile;
     StereoFilter highpass, lowShelf, lowMid, presence, air;
     dsp::VocalCompressor compressor;
     dsp::DeEsser deEsser;
+    dsp::Exciter exciter;
     dsp::Saturator saturator;
+    dsp::Doubler doubler;
     dsp::ReverbEngine reverb;
 
     // Oversampling for the saturation stage.

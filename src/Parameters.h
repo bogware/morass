@@ -68,6 +68,33 @@ namespace vf::id
     inline constexpr auto presenceDynOn     = "presenceDynOn";
     inline constexpr auto presenceDynThresh = "presenceDynThresh";
     inline constexpr auto presenceDynRange  = "presenceDynRange";
+
+    // v1.0 — studio modules
+    inline constexpr auto gateOn     = "gateOn";
+    inline constexpr auto gateThresh = "gateThresh";
+    inline constexpr auto gateRange  = "gateRange";
+    inline constexpr auto hissOn     = "hissOn";
+    inline constexpr auto hissFreq   = "hissFreq";
+    inline constexpr auto hissThresh = "hissThresh";
+    inline constexpr auto hissAmount = "hissAmount";
+    inline constexpr auto micSource  = "micSource";
+    inline constexpr auto micTarget  = "micTarget";
+    inline constexpr auto micAmount  = "micAmount";
+    inline constexpr auto excFreq    = "excFreq";
+    inline constexpr auto excAmount  = "excAmount";
+    inline constexpr auto doublerAmount = "doublerAmount";
+
+    // Mic catalogue names — MUST stay in sync with vf::dsp::getMicModels()
+    // (kept here as a plain list so Parameters.h has no DSP dependency).
+    inline const juce::StringArray& micNames()
+    {
+        static const juce::StringArray names {
+            "Neutral", "Shure SM7B", "Shure SM58", "Shure Beta 58A", "Neumann U87",
+            "Neumann TLM 103", "Rode NT1", "AKG C414", "Sennheiser MD421",
+            "Audio-Technica AT2020"
+        };
+        return names;
+    }
 }
 
 namespace vf
@@ -150,6 +177,28 @@ namespace vf
         addFloat (id::reverbPredelay, "Reverb Predelay", NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, ms);
         layout.add (std::make_unique<AudioParameterChoice> (
             ParameterID { id::reverbAlgo, 1 }, "Reverb Algo", StringArray { "Room", "Plate", "Hall" }, 0));
+
+        // ---- Clean-up: gate + hiss-killer -----------------------------------
+        layout.add (std::make_unique<AudioParameterBool> (ParameterID { id::gateOn, 1 }, "Gate", false));
+        addFloat (id::gateThresh, "Gate Thr",  NormalisableRange<float> (-80.0f, 0.0f, 0.1f), -45.0f, dB);
+        addFloat (id::gateRange,  "Gate Range", NormalisableRange<float> (0.0f, 60.0f, 0.1f), 40.0f, dB);
+
+        layout.add (std::make_unique<AudioParameterBool> (ParameterID { id::hissOn, 1 }, "Hiss Kill", false));
+        addFloat (id::hissFreq,   "Hiss Freq",   NormalisableRange<float> (2000.0f, 10000.0f, 1.0f, 0.5f), 4500.0f, hz);
+        addFloat (id::hissThresh, "Hiss Thr",    NormalisableRange<float> (-80.0f, -20.0f, 0.1f), -50.0f, dB);
+        addFloat (id::hissAmount, "Hiss Amount", NormalisableRange<float> (0.0f, 100.0f, 0.1f), 50.0f, pct);
+
+        // ---- Mic profile -----------------------------------------------------
+        layout.add (std::make_unique<AudioParameterChoice> (
+            ParameterID { id::micSource, 1 }, "Mic Source", id::micNames(), 0));
+        layout.add (std::make_unique<AudioParameterChoice> (
+            ParameterID { id::micTarget, 1 }, "Mic Target", id::micNames(), 0));
+        addFloat (id::micAmount, "Mic Amount", NormalisableRange<float> (0.0f, 100.0f, 0.1f), 100.0f, pct);
+
+        // ---- Exciter + doubler ----------------------------------------------
+        addFloat (id::excFreq,   "Air Exciter Freq",  NormalisableRange<float> (2000.0f, 12000.0f, 1.0f, 0.5f), 5000.0f, hz);
+        addFloat (id::excAmount, "Air Exciter",       NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, pct);
+        addFloat (id::doublerAmount, "Doubler",       NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, pct);
 
         // ---- Global / quality ------------------------------------------------
         layout.add (std::make_unique<AudioParameterChoice> (

@@ -136,6 +136,38 @@ int main()
         }
     }
 
+    // --- 2c. v1.0 studio modules stay finite ----------------------------------
+    {
+        vf::VocalChain chain;
+        chain.prepare (spec);
+
+        vf::ChainSettings s;
+        s.gateOn = true;  s.gateThreshDb = -30.0f; s.gateRangeDb = 50.0f;
+        s.hissOn = true;  s.hissThreshDb = -40.0f; s.hissAmount = 1.0f;
+        s.micSource = 1;  s.micTarget = 4; s.micAmount = 1.0f;   // SM7B -> U87
+        s.excAmount = 1.0f;
+        s.doublerAmount = 1.0f;
+        chain.setSettings (s);
+
+        juce::AudioBuffer<float> buffer (numChannels, blockSize);
+        for (int block = 0; block < 48; ++block)
+        {
+            fillNoise (buffer, rng);
+            juce::dsp::AudioBlock<float> b (buffer);
+            chain.process (b);
+            check (bufferIsFinite (buffer), "v1.0 studio modules produced non-finite output");
+        }
+
+        // Silence in -> finite out (gate + hiss should not misbehave on silence).
+        buffer.clear();
+        for (int block = 0; block < 8; ++block)
+        {
+            juce::dsp::AudioBlock<float> b (buffer);
+            chain.process (b);
+            check (bufferIsFinite (buffer), "studio modules produced non-finite output on silence");
+        }
+    }
+
     // --- 3. Bypass is a true passthrough --------------------------------------
     {
         vf::VocalChain chain;

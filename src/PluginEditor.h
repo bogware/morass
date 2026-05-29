@@ -57,12 +57,19 @@ private:
     std::unique_ptr<ButtonAttachment> bypassAttachment;
     std::shared_ptr<juce::FileChooser> fileChooser;
 
-    // Global strip: routing/quality choices + dynamic-EQ toggles.
+    // Global strip 1: routing/quality choices + dynamic-EQ toggles.
     juce::Label  modeLabel, osLabel, algoLabel;
     juce::ComboBox modeBox, osBox, algoBox;
     juce::ToggleButton mudDynButton { "Mud Dyn" }, presDynButton { "Pres Dyn" };
     std::unique_ptr<ComboBoxAttachment> modeAtt, osAtt, algoAtt;
     std::unique_ptr<ButtonAttachment> mudDynAtt, presDynAtt;
+
+    // Global strip 2: mic modeling + clean-up toggles.
+    juce::Label  micSourceLabel, micTargetLabel;
+    juce::ComboBox micSourceBox, micTargetBox;
+    juce::ToggleButton gateButton { "Gate" }, hissButton { "Hiss Kill" };
+    std::unique_ptr<ComboBoxAttachment> micSourceAtt, micTargetAtt;
+    std::unique_ptr<ButtonAttachment> gateAtt, hissAtt;
 
     // Visualisers
     vf::gui::EqCurveDisplay eqDisplay { processorRef.getValueTreeState() };
@@ -80,7 +87,7 @@ private:
     std::vector<int> sectionKnobCounts;
 
     static constexpr int designW = 900;
-    static constexpr int designH = 1080;
+    static constexpr int designH = 1240;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VocalForgeAudioProcessorEditor)
 };

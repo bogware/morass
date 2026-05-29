@@ -43,12 +43,13 @@ This is what comes next.
 - [x] Logic Pro testing guide ([`docs/TESTING_IN_LOGIC.md`](TESTING_IN_LOGIC.md))
 - [x] Version bumped to 0.5.0
 
-## v1.0 — Release readiness
-- [ ] Real GPLv3 text vendored (or commercial JUCE license + relicense)
-- [ ] Apple Developer ID signing + notarization wired to live secrets
-- [ ] Windows code-signing certificate wired up
-- [ ] `pluginval` strictness level 10 in CI (currently level 8)
-- [ ] AU validation (`auval`) wired into macOS CI
+## v1.0 — Release readiness (in progress)
+- [x] Full verbatim GPLv3 text vendored in `LICENSE` (+ `NOTICE` for attribution)
+- [x] `pluginval` strictness level 10 in CI
+- [x] AU validation (`auval`) wired into macOS CI
+- [x] Studio feature suite: hiss-killer + gate, mic modeling, exciter, doubler
+- [ ] Apple Developer ID signing + notarization wired to live secrets (stubs ready)
+- [ ] Windows code-signing certificate wired up (stub ready)
 - [ ] Golden-file audio regression tests
 - [ ] User manual + marketing site
 

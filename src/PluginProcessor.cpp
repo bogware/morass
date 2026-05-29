@@ -115,6 +115,24 @@ vf::ChainSettings VocalForgeAudioProcessor::getChainSettings() const
     s.presenceDynThreshDb = raw (apvts, id::presenceDynThresh);
     s.presenceDynRangeDb  = raw (apvts, id::presenceDynRange);
 
+    s.gateOn       = raw (apvts, id::gateOn) > 0.5f;
+    s.gateThreshDb = raw (apvts, id::gateThresh);
+    s.gateRangeDb  = raw (apvts, id::gateRange);
+
+    s.hissOn       = raw (apvts, id::hissOn) > 0.5f;
+    s.hissFreq     = raw (apvts, id::hissFreq);
+    s.hissThreshDb = raw (apvts, id::hissThresh);
+    s.hissAmount   = raw (apvts, id::hissAmount) * 0.01f;
+
+    s.micSource = (int) raw (apvts, id::micSource);
+    s.micTarget = (int) raw (apvts, id::micTarget);
+    s.micAmount = raw (apvts, id::micAmount) * 0.01f;
+
+    s.excFreq   = raw (apvts, id::excFreq);
+    s.excAmount = raw (apvts, id::excAmount) * 0.01f;
+
+    s.doublerAmount = raw (apvts, id::doublerAmount) * 0.01f;
+
     return s;
 }
 

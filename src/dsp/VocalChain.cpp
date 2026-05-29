@@ -36,9 +36,14 @@ void VocalChain::prepare (const juce::dsp::ProcessSpec& spec)
     presence.prepare (spec);
     air.prepare (spec);
 
+    noiseGate.prepare (spec);
+    hissKiller.prepare (spec);
+    micProfile.prepare (spec);
     compressor.prepare (spec);
     deEsser.prepare (spec);
+    exciter.prepare (spec);
     saturator.prepare (spec);
+    doubler.prepare (spec);
     reverb.prepare (spec);
 
     using OS = juce::dsp::Oversampling<float>;
@@ -76,9 +81,14 @@ void VocalChain::reset()
     lowMid.reset();
     presence.reset();
     air.reset();
+    noiseGate.reset();
+    hissKiller.reset();
+    micProfile.reset();
     compressor.reset();
     deEsser.reset();
+    exciter.reset();
     saturator.reset();
+    doubler.reset();
     reverb.reset();
 
     if (oversampler2x) oversampler2x->reset();
@@ -137,6 +147,22 @@ void VocalChain::setSettings (const ChainSettings& newSettings)
     saturator.setDrive (settings.satDrive);
     saturator.setMix   (settings.satMix);
 
+    noiseGate.setEnabled (settings.gateOn);
+    noiseGate.setThresholdDb (settings.gateThreshDb);
+    noiseGate.setRangeDb (settings.gateRangeDb);
+
+    hissKiller.setEnabled (settings.hissOn);
+    hissKiller.setFrequency (settings.hissFreq);
+    hissKiller.setThresholdDb (settings.hissThreshDb);
+    hissKiller.setAmount (settings.hissAmount);
+
+    micProfile.setProfiles (settings.micSource, settings.micTarget, settings.micAmount);
+
+    exciter.setFrequency (settings.excFreq);
+    exciter.setAmount (settings.excAmount);
+
+    doubler.setAmount (settings.doublerAmount);
+
     reverb.setParameters (settings.reverbMix, settings.reverbSize, settings.reverbDamping,
                           settings.reverbWidth, settings.reverbPredelayMs, settings.reverbAlgo);
 }
@@ -178,7 +204,15 @@ void VocalChain::process (juce::dsp::AudioBlock<float> block)
     const float inPeak = blockPeak (block);
 
     inputGain.process (context);
+
+    // Clean-up first: gate silence, then kill hiss in the highs.
+    noiseGate.process (block);
+    hissKiller.process (block);
+
     highpass.process (context);
+
+    // Mic modeling (corrective EQ) before the creative EQ shaping.
+    micProfile.process (block);
 
     // Mid/Side encode: HP/EQ/comp/de-ess then run in the M/S domain.
     const bool ms = settings.midSide && block.getNumChannels() == 2;
@@ -218,7 +252,9 @@ void VocalChain::process (juce::dsp::AudioBlock<float> block)
     if (ms)
         decodeMidSide (block);
 
+    exciter.process (block);
     processSaturation (block);
+    doubler.process (block);
 
     reverb.process (block);
 

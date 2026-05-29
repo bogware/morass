@@ -11,6 +11,8 @@ namespace
     // The UI layout, top to bottom. Mirrors the signal-chain order.
     const std::vector<SectionSpec> sections = {
         { "Input",      { { vf::id::inputGain }, { vf::id::hpFreq } } },
+        { "Clean Up",   { { vf::id::micAmount }, { vf::id::gateThresh }, { vf::id::gateRange },
+                          { vf::id::hissFreq }, { vf::id::hissThresh }, { vf::id::hissAmount } } },
         { "EQ",         { { vf::id::lowShelfFreq }, { vf::id::lowShelfGain },
                           { vf::id::lowMidFreq }, { vf::id::lowMidGain }, { vf::id::lowMidQ },
                           { vf::id::lowMidDynThresh }, { vf::id::lowMidDynRange },
@@ -21,6 +23,7 @@ namespace
                           { vf::id::compRelease }, { vf::id::compMakeup }, { vf::id::compLookahead } } },
         { "De-Esser",   { { vf::id::deEssFreq }, { vf::id::deEssThresh }, { vf::id::deEssAmount } } },
         { "Saturation", { { vf::id::satDrive }, { vf::id::satMix } } },
+        { "Air & Width", { { vf::id::excFreq }, { vf::id::excAmount }, { vf::id::doublerAmount } } },
         { "Reverb",     { { vf::id::reverbMix }, { vf::id::reverbSize },
                           { vf::id::reverbDamping }, { vf::id::reverbWidth }, { vf::id::reverbPredelay } } },
         { "Output",     { { vf::id::outputGain } } },
@@ -53,6 +56,15 @@ namespace
             { vf::id::presenceDynThresh,"Dynamic presence: level above which the presence bell engages." },
             { vf::id::presenceDynRange, "Dynamic presence: how many dB the bell can move (tames harshness)." },
             { vf::id::reverbPredelay,  "Delay before the reverb tail — adds depth without washing out the vocal." },
+            { vf::id::micAmount,    "How strongly the mic source->target shaping is applied." },
+            { vf::id::gateThresh,   "Noise gate: level below which the signal is attenuated." },
+            { vf::id::gateRange,    "Noise gate: how much the signal is attenuated when closed." },
+            { vf::id::hissFreq,     "Hiss-killer: crossover above which hiss is targeted." },
+            { vf::id::hissThresh,   "Hiss-killer: high-band level below which hiss is reduced." },
+            { vf::id::hissAmount,   "Hiss-killer: how aggressively the hiss band is attenuated." },
+            { vf::id::excFreq,      "Air exciter: frequency above which sparkle/harmonics are added." },
+            { vf::id::excAmount,    "Air exciter: amount of high-frequency sheen added." },
+            { vf::id::doublerAmount,"Vocal doubler: blend of the modulated stereo double-track." },
             { vf::id::deEssFreq,    "Frequency where sibilance ('s'/'sh') lives." },
             { vf::id::deEssThresh,  "Level above which sibilance is reduced." },
             { vf::id::deEssAmount,  "How aggressively sibilance above threshold is tamed." },
@@ -161,6 +173,21 @@ VocalForgeAudioProcessorEditor::VocalForgeAudioProcessorEditor (VocalForgeAudioP
     content.addAndMakeVisible (presDynButton);
     mudDynAtt  = std::make_unique<ButtonAttachment> (apvts, vf::id::lowMidDynOn, mudDynButton);
     presDynAtt = std::make_unique<ButtonAttachment> (apvts, vf::id::presenceDynOn, presDynButton);
+
+    // --- Global strip 2: mic modeling + clean-up toggles ---
+    setupChoice (micSourceLabel, micSourceBox, "Mic In", vf::id::micNames(),
+                 "The microphone you recorded with.");
+    setupChoice (micTargetLabel, micTargetBox, "-> Target", vf::id::micNames(),
+                 "Model the sound of this target mic (leave Neutral to just flatten the source).");
+    micSourceAtt = std::make_unique<ComboBoxAttachment> (apvts, vf::id::micSource, micSourceBox);
+    micTargetAtt = std::make_unique<ComboBoxAttachment> (apvts, vf::id::micTarget, micTargetBox);
+
+    gateButton.setTooltip ("Enable the broadband noise gate.");
+    hissButton.setTooltip ("Enable the high-frequency hiss-killer.");
+    content.addAndMakeVisible (gateButton);
+    content.addAndMakeVisible (hissButton);
+    gateAtt = std::make_unique<ButtonAttachment> (apvts, vf::id::gateOn, gateButton);
+    hissAtt = std::make_unique<ButtonAttachment> (apvts, vf::id::hissOn, hissButton);
 
     // --- Visualisers ---
     content.addAndMakeVisible (eqDisplay);
@@ -415,19 +442,29 @@ void VocalForgeAudioProcessorEditor::layoutContent()
 
     area.removeFromTop (8);
 
-    // --- Global strip ---
+    // --- Global strip 1 ---
     auto globalRow = area.removeFromTop (26);
-    auto placeChoice = [&globalRow] (juce::Label& label, juce::ComboBox& box, int labelW, int boxW)
+    auto placeChoice = [] (juce::Rectangle<int>& row, juce::Label& label,
+                           juce::ComboBox& box, int labelW, int boxW)
     {
-        label.setBounds (globalRow.removeFromLeft (labelW));
-        box.setBounds   (globalRow.removeFromLeft (boxW).reduced (2, 1));
-        globalRow.removeFromLeft (10);
+        label.setBounds (row.removeFromLeft (labelW));
+        box.setBounds   (row.removeFromLeft (boxW).reduced (2, 1));
+        row.removeFromLeft (10);
     };
-    placeChoice (modeLabel, modeBox, 42, 96);
-    placeChoice (osLabel,   osBox,   46, 70);
-    placeChoice (algoLabel, algoBox, 52, 84);
+    placeChoice (globalRow, modeLabel, modeBox, 42, 96);
+    placeChoice (globalRow, osLabel,   osBox,   46, 70);
+    placeChoice (globalRow, algoLabel, algoBox, 52, 84);
     presDynButton.setBounds (globalRow.removeFromRight (96));
     mudDynButton.setBounds  (globalRow.removeFromRight (96));
+
+    area.removeFromTop (6);
+
+    // --- Global strip 2: mic modeling + clean-up toggles ---
+    auto micRow = area.removeFromTop (26);
+    placeChoice (micRow, micSourceLabel, micSourceBox, 44, 150);
+    placeChoice (micRow, micTargetLabel, micTargetBox, 56, 150);
+    hissButton.setBounds (micRow.removeFromRight (96));
+    gateButton.setBounds (micRow.removeFromRight (70));
 
     area.removeFromTop (10);
 
