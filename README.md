@@ -10,14 +10,21 @@ controls and a growing factory preset library.
 | | |
 |---|---|
 | **Formats** | AU, AUv3, VST3, Standalone |
-| **Platforms** | macOS (AU/AUv3/VST3), Windows (VST3/Standalone) |
+| **Platforms** | macOS (AU/AUv3/VST3), Windows (VST3/Standalone), Linux (VST3/Standalone) |
 | **Language** | C++20 |
 | **Framework** | JUCE 8 (fetched automatically via CMake) |
 | **Build** | CMake ≥ 3.22 |
 | **License** | GPLv3 (see [Licensing](#licensing)) |
 
-> **Note:** *Morass* and *Morass Audio* are working names — rename in one place
-> (`CMakeLists.txt`) when you settle on the real branding.
+---
+
+## Install (end users)
+
+Grab the installer for your OS from the [**Releases**](../../releases) page and run
+it — it drops Morass into the standard plugin folders every DAW scans (no separate
+registration). macOS: `.pkg`/`.dmg` (AU + VST3). Windows: `.exe` (VST3). Linux:
+`.tar.gz` with `install.sh`. Full walkthrough: [`docs/INSTALL.md`](docs/INSTALL.md).
+User manual: [`docs/MANUAL.md`](docs/MANUAL.md).
 
 ---
 

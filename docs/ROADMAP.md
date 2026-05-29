@@ -43,15 +43,19 @@ This is what comes next.
 - [x] Logic Pro testing guide ([`docs/TESTING_IN_LOGIC.md`](TESTING_IN_LOGIC.md))
 - [x] Version bumped to 0.5.0
 
-## v1.0 — Release readiness (in progress)
+## v1.0 — Release readiness ✅
 - [x] Full verbatim GPLv3 text vendored in `LICENSE` (+ `NOTICE` for attribution)
-- [x] `pluginval` strictness level 10 in CI
+- [x] `pluginval` strictness level 10 in CI (macOS + Windows + Linux)
 - [x] AU validation (`auval`) wired into macOS CI
 - [x] Studio feature suite: hiss-killer + gate, mic modeling, exciter, doubler
+- [x] Golden-file audio regression tests (`tests/golden_test.cpp` + `tests/golden/`)
+- [x] User manual ([`docs/MANUAL.md`](MANUAL.md)) + install guide ([`docs/INSTALL.md`](INSTALL.md))
+- [x] CI on self-hosted Linux + Windows runners, hosted macOS
+- [x] Tag-triggered release pipeline → native installers attached to a GitHub Release
+- [x] End-user installers for all 3 OSes (standard plugin folders → DAW auto-discovery)
 - [ ] Apple Developer ID signing + notarization wired to live secrets (stubs ready)
 - [ ] Windows code-signing certificate wired up (stub ready)
-- [ ] Golden-file audio regression tests
-- [ ] User manual + marketing site
+- [ ] Marketing site
 
 ## Nice-to-have / ideas
 - [ ] AAX (Pro Tools) format + Avid registration

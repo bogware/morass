@@ -14,28 +14,44 @@ concurrency:
 jobs:
   build:
     name: ${{ matrix.name }}
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: macOS (AU / AUv3 / VST3)
-            os: macos-14
-          - name: Windows (VST3 / Standalone)
-            os: windows-2022
+          - name: Linux (self-hosted, VST3 / Standalone)
+            runner: [ self-hosted, Linux, X64 ]
+            os: linux
+          - name: Windows (self-hosted, VST3 / Standalone)
+            runner: [ self-hosted, Windows, X64 ]
+            os: windows
+          - name: macOS (hosted, AU / AUv3 / VST3)
+            runner: macos-14
+            os: macos
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # Cache the JUCE checkout fetched by CMake FetchContent so subsequent
-      # runs don't re-download/build it from scratch.
+      # JUCE on Linux needs the usual GUI/audio dev headers. (Harmless if the
+      # self-hosted box already has them.) Requires passwordless sudo on the runner.
+      - name: Install Linux dependencies
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config \
+            libasound2-dev libjack-jackd2-dev \
+            libx11-dev libxext-dev libxinerama-dev libxrandr-dev libxcursor-dev libxcomposite-dev \
+            libfreetype6-dev libfontconfig1-dev libgl1-mesa-dev \
+            libcurl4-openssl-dev xvfb unzip curl
+
       - name: Cache JUCE / _deps
         uses: actions/cache@v4
         with:
           path: build/_deps
-          key: deps-${{ runner.os }}-juce-8.0.4
-          restore-keys: deps-${{ runner.os }}-
+          key: deps-${{ matrix.os }}-juce-8.0.4
+          restore-keys: deps-${{ matrix.os }}-
 
       - name: Configure
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DMORASS_BUILD_TESTS=ON
@@ -46,10 +62,9 @@ jobs:
       - name: Test
         run: ctest --test-dir build --build-config Release --output-on-failure
 
-      # Strict host-style validation of the built plugin (params, state, threads,
-      # buses, automation). Catches issues that DAWs would otherwise surface.
+      # ---- Strict host-style validation (pluginval) -----------------------
       - name: Validate VST3 (pluginval, macOS)
-        if: runner.os == 'macOS'
+        if: matrix.os == 'macos'
         run: |
           curl -sL https://github.com/Tracktion/pluginval/releases/download/v1.0.3/pluginval_macOS.zip -o pluginval.zip
           unzip -q pluginval.zip
@@ -57,26 +72,35 @@ jobs:
             --validate "build/Morass_artefacts/Release/VST3/Morass.vst3"
 
       - name: Validate AU (auval, macOS)
-        if: runner.os == 'macOS'
+        if: matrix.os == 'macos'
         run: |
           mkdir -p ~/Library/Audio/Plug-Ins/Components
           cp -R build/Morass_artefacts/Release/AU/Morass.component ~/Library/Audio/Plug-Ins/Components/
           killall -9 AudioComponentRegistrar 2>/dev/null || true
           auval -v aufx Mora Mrss
 
+      - name: Validate VST3 (pluginval, Linux)
+        if: matrix.os == 'linux'
+        run: |
+          curl -sL https://github.com/Tracktion/pluginval/releases/download/v1.0.3/pluginval_Linux.zip -o pluginval.zip
+          unzip -q pluginval.zip
+          chmod +x pluginval
+          xvfb-run -a ./pluginval --strictness-level 10 --timeout-ms 120000 \
+            --validate "build/Morass_artefacts/Release/VST3/Morass.vst3"
+
       - name: Validate VST3 (pluginval, Windows)
-        if: runner.os == 'Windows'
+        if: matrix.os == 'windows'
         shell: pwsh
         run: |
           Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/download/v1.0.3/pluginval_Windows.zip -OutFile pluginval.zip
-          Expand-Archive pluginval.zip -DestinationPath pluginval
+          Expand-Archive pluginval.zip -DestinationPath pluginval -Force
           ./pluginval/pluginval.exe --strictness-level 10 --timeout-ms 120000 `
             --validate "build/Morass_artefacts/Release/VST3/Morass.vst3"
 
       - name: Upload plugin artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Morass-${{ runner.os }}
+          name: Morass-${{ matrix.os }}
           if-no-files-found: warn
           path: |
             build/Morass_artefacts/Release/VST3/**

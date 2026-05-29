@@ -13,6 +13,7 @@
 *.jpg  binary
 *.wav  binary
 *.aiff binary
+*.f32  binary
 *.pkg  binary
 *.dmg  binary
 *.zip  binary

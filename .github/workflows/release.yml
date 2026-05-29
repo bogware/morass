@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version tag to build (e.g. v0.1.0)"
+        description: "Version tag to build (e.g. v1.0.0)"
         required: true
 
 permissions:
@@ -15,26 +15,43 @@ permissions:
 jobs:
   package:
     name: Package ${{ matrix.name }}
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: macOS
-            os: macos-14
+          - name: Linux
+            runner: [ self-hosted, Linux, X64 ]
+            os: linux
           - name: Windows
-            os: windows-2022
+            runner: [ self-hosted, Windows, X64 ]
+            os: windows
+          - name: macOS
+            runner: macos-14
+            os: macos
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # tags, for version derivation
+
+      - name: Install Linux dependencies
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config \
+            libasound2-dev libjack-jackd2-dev \
+            libx11-dev libxext-dev libxinerama-dev libxrandr-dev libxcursor-dev libxcomposite-dev \
+            libfreetype6-dev libfontconfig1-dev libgl1-mesa-dev libcurl4-openssl-dev unzip curl
 
       - name: Cache JUCE / _deps
         uses: actions/cache@v4
         with:
           path: build/_deps
-          key: deps-${{ runner.os }}-juce-8.0.4
-          restore-keys: deps-${{ runner.os }}-
+          key: deps-${{ matrix.os }}-juce-8.0.4
+          restore-keys: deps-${{ matrix.os }}-
 
       - name: Configure
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release
@@ -42,11 +59,11 @@ jobs:
       - name: Build
         run: cmake --build build --config Release --parallel
 
-      # --- macOS packaging -------------------------------------------------
-      # Signing/notarization activate automatically when the secrets below are
-      # present; otherwise an unsigned .pkg/.dmg is produced. See docs/RELEASING.md.
+      # ---- Package per platform -------------------------------------------
+      # Signing/notarization activate automatically when the documented repo
+      # secrets are present; otherwise unsigned installers are produced.
       - name: Package (macOS)
-        if: runner.os == 'macOS'
+        if: matrix.os == 'macos'
         env:
           DEVELOPER_ID_APP: ${{ secrets.MACOS_DEVELOPER_ID_APPLICATION }}
           DEVELOPER_ID_INSTALLER: ${{ secrets.MACOS_DEVELOPER_ID_INSTALLER }}
@@ -55,16 +72,19 @@ jobs:
           AC_TEAM_ID: ${{ secrets.MACOS_NOTARY_TEAM_ID }}
         run: bash packaging/macos/build_pkg.sh
 
-      # --- Windows packaging ----------------------------------------------
       - name: Package (Windows)
-        if: runner.os == 'Windows'
+        if: matrix.os == 'windows'
         shell: pwsh
         run: packaging/windows/build_installer.ps1
 
-      - name: Upload build artifacts
+      - name: Package (Linux)
+        if: matrix.os == 'linux'
+        run: bash packaging/linux/build_package.sh
+
+      - name: Upload installers
         uses: actions/upload-artifact@v4
         with:
-          name: installers-${{ runner.os }}
+          name: installers-${{ matrix.os }}
           if-no-files-found: error
           path: dist/**
 
@@ -81,6 +101,7 @@ jobs:
       - name: Create / update release
         uses: softprops/action-gh-release@v2
         with:
-          draft: true
+          draft: false
           generate_release_notes: true
+          fail_on_unmatched_files: false
           files: dist/**/*

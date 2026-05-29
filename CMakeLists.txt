@@ -136,4 +136,14 @@ if (MORASS_BUILD_TESTS)
             juce::juce_recommended_config_flags
             juce::juce_recommended_warning_flags)
     add_test(NAME MorassPresetTests COMMAND MorassPresetTests)
+
+    add_executable(MorassGoldenTests tests/golden_test.cpp)
+    target_compile_definitions(MorassGoldenTests PRIVATE
+        MORASS_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/golden")
+    target_link_libraries(MorassGoldenTests
+        PRIVATE
+            MorassDSP
+            juce::juce_recommended_config_flags
+            juce::juce_recommended_warning_flags)
+    add_test(NAME MorassGoldenTests COMMAND MorassGoldenTests)
 endif()
