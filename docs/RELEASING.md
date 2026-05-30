@@ -34,8 +34,10 @@ workflows match these label sets:
 If your runners use different labels, edit the `runner:` entries in
 `.github/workflows/build.yml` and `release.yml`. Runner prerequisites:
 
-- **Linux:** the apt packages in the "Install Linux dependencies" step (needs
-  passwordless `sudo`), plus CMake ≥ 3.22 and a C++20 compiler.
+- **Linux:** run the one-time provisioner on the runner host —
+  `sudo bash scripts/provision-linux-runner.sh` — which installs the JUCE build
+  deps (freetype, fontconfig, ALSA, X11, GL, xvfb) + CMake/compiler. (Alternatively,
+  give the runner user passwordless `sudo` and the CI job installs them itself.)
 - **Windows:** Visual Studio 2022 (Desktop C++), CMake, and — for the installer —
   [Inno Setup](https://jrsoftware.org/isinfo.php) (`iscc.exe` on `PATH`; otherwise
   a portable `.zip` is produced).

@@ -49,7 +49,10 @@ jobs:
               libfreetype6-dev libfontconfig1-dev libgl1-mesa-dev \
               libcurl4-openssl-dev xvfb unzip curl
           else
-            echo "Skipping apt install (no passwordless sudo / apt); assuming deps are preinstalled on the runner."
+            echo "No passwordless sudo / apt — assuming the runner is already provisioned."
+            echo "If the Build step fails on a missing header (e.g. ft2build.h), run"
+            echo "  sudo bash scripts/provision-linux-runner.sh"
+            echo "once on this runner host."
           fi
 
       - name: Cache JUCE / _deps
