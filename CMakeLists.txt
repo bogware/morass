@@ -38,6 +38,11 @@ add_library(MorassDSP STATIC
 )
 target_include_directories(MorassDSP PUBLIC src)
 target_compile_features(MorassDSP PUBLIC cxx_std_20)
+# PUBLIC so anything linking this lib (incl. the test exes that recompile
+# juce_core) also disables JUCE's Linux libcurl/GTK dependencies.
+target_compile_definitions(MorassDSP PUBLIC
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0)
 target_link_libraries(MorassDSP
     PUBLIC
         juce::juce_dsp
@@ -55,6 +60,11 @@ add_library(MorassPresets STATIC
 )
 target_include_directories(MorassPresets PUBLIC src)
 target_compile_features(MorassPresets PUBLIC cxx_std_20)
+# PUBLIC so MorassPresetTests (which recompiles juce_gui_extra/juce_core)
+# also disables JUCE's Linux GTK WebBrowser + libcurl dependencies.
+target_compile_definitions(MorassPresets PUBLIC
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0)
 target_link_libraries(MorassPresets
     PUBLIC
         juce::juce_audio_processors

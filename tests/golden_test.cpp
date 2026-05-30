@@ -14,7 +14,7 @@
 
     Regenerate the references after an *intended* DSP change:
         MorassGoldenTests --generate
-    then commit the updated tests/golden/*.f32 files.
+    then commit the updated reference files under tests/golden/.
 */
 
 #include "dsp/VocalChain.h"
