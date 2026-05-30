@@ -13,6 +13,7 @@ permissions:
   contents: write   # required to create the GitHub Release
 
 jobs:
+  # Windows (self-hosted) + macOS (hosted).
   package:
     name: Package ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
@@ -20,9 +21,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: Linux
-            runner: [ self-hosted, Linux, X64 ]
-            os: linux
           - name: Windows
             runner: [ self-hosted, Windows, X64 ]
             os: windows
@@ -34,22 +32,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0   # tags, for version derivation
-
-      - name: Install Linux dependencies
-        if: matrix.os == 'linux'
-        continue-on-error: true
-        run: |
-          if command -v apt-get >/dev/null && sudo -n true 2>/dev/null; then
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends \
-              build-essential cmake ninja-build pkg-config \
-              libasound2-dev libjack-jackd2-dev \
-              libx11-dev libxext-dev libxinerama-dev libxrandr-dev libxcursor-dev libxcomposite-dev \
-              libfreetype6-dev libfontconfig1-dev libgl1-mesa-dev libcurl4-openssl-dev unzip curl
-          else
-            echo "Skipping apt install (no passwordless sudo / apt); assuming deps are preinstalled on the runner."
-          fi
+          fetch-depth: 0
 
       - name: Cache JUCE / _deps
         uses: actions/cache@v4
@@ -64,9 +47,6 @@ jobs:
       - name: Build
         run: cmake --build build --config Release --parallel
 
-      # ---- Package per platform -------------------------------------------
-      # Signing/notarization activate automatically when the documented repo
-      # secrets are present; otherwise unsigned installers are produced.
       - name: Package (macOS)
         if: matrix.os == 'macos'
         env:
@@ -82,10 +62,6 @@ jobs:
         shell: pwsh
         run: packaging/windows/build_installer.ps1
 
-      - name: Package (Linux)
-        if: matrix.os == 'linux'
-        run: bash packaging/linux/build_package.sh
-
       - name: Upload installers
         uses: actions/upload-artifact@v4
         with:
@@ -93,9 +69,57 @@ jobs:
           if-no-files-found: error
           path: dist/**
 
+  # Linux packaging in a container (apt as root — no host provisioning needed).
+  package-linux:
+    name: Package Linux
+    runs-on: [ self-hosted, Linux, X64 ]
+    container:
+      image: ubuntu:24.04
+    steps:
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            git ca-certificates build-essential cmake ninja-build pkg-config \
+            libasound2-dev libjack-jackd2-dev \
+            libx11-dev libxext-dev libxinerama-dev libxrandr-dev libxcursor-dev libxcomposite-dev \
+            libfreetype6-dev libfontconfig1-dev libgl1-mesa-dev libcurl4-openssl-dev \
+            unzip curl tar
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Mark workspace safe for git
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Cache JUCE / _deps
+        uses: actions/cache@v4
+        with:
+          path: build/_deps
+          key: deps-linux-juce-8.0.4
+          restore-keys: deps-linux-
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Package (Linux)
+        run: bash packaging/linux/build_package.sh
+
+      - name: Upload installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: installers-linux
+          if-no-files-found: error
+          path: dist/**
+
   release:
     name: Create GitHub Release
-    needs: package
+    needs: [ package, package-linux ]
     runs-on: ubuntu-latest
     steps:
       - name: Download all installers

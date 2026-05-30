@@ -12,6 +12,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Windows (self-hosted) + macOS (hosted) build directly on the runner.
   build:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
@@ -19,9 +20,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: Linux (self-hosted, VST3 / Standalone)
-            runner: [ self-hosted, Linux, X64 ]
-            os: linux
           - name: Windows (self-hosted, VST3 / Standalone)
             runner: [ self-hosted, Windows, X64 ]
             os: windows
@@ -32,28 +30,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      # JUCE on Linux needs the usual GUI/audio dev headers. Best-effort: if the
-      # self-hosted runner already has them (or lacks passwordless sudo / apt),
-      # this won't fail the job — the Build step will surface anything truly missing.
-      - name: Install Linux dependencies
-        if: matrix.os == 'linux'
-        continue-on-error: true
-        run: |
-          if command -v apt-get >/dev/null && sudo -n true 2>/dev/null; then
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends \
-              build-essential cmake ninja-build pkg-config \
-              libasound2-dev libjack-jackd2-dev \
-              libx11-dev libxext-dev libxinerama-dev libxrandr-dev libxcursor-dev libxcomposite-dev \
-              libfreetype6-dev libfontconfig1-dev libgl1-mesa-dev \
-              libcurl4-openssl-dev xvfb unzip curl
-          else
-            echo "No passwordless sudo / apt — assuming the runner is already provisioned."
-            echo "If the Build step fails on a missing header (e.g. ft2build.h), run"
-            echo "  sudo bash scripts/provision-linux-runner.sh"
-            echo "once on this runner host."
-          fi
 
       - name: Cache JUCE / _deps
         uses: actions/cache@v4
@@ -71,7 +47,6 @@ jobs:
       - name: Test
         run: ctest --test-dir build --build-config Release --output-on-failure
 
-      # ---- Strict host-style validation (pluginval) -----------------------
       - name: Validate VST3 (pluginval, macOS)
         if: matrix.os == 'macos'
         run: |
@@ -87,15 +62,6 @@ jobs:
           cp -R build/Morass_artefacts/Release/AU/Morass.component ~/Library/Audio/Plug-Ins/Components/
           killall -9 AudioComponentRegistrar 2>/dev/null || true
           auval -v aufx Mora Mrss
-
-      - name: Validate VST3 (pluginval, Linux)
-        if: matrix.os == 'linux'
-        run: |
-          curl -sL https://github.com/Tracktion/pluginval/releases/download/v1.0.3/pluginval_Linux.zip -o pluginval.zip
-          unzip -q pluginval.zip
-          chmod +x pluginval
-          xvfb-run -a ./pluginval --strictness-level 10 --timeout-ms 120000 \
-            --validate "build/Morass_artefacts/Release/VST3/Morass.vst3"
 
       - name: Validate VST3 (pluginval, Windows)
         if: matrix.os == 'windows'
@@ -115,4 +81,59 @@ jobs:
             build/Morass_artefacts/Release/VST3/**
             build/Morass_artefacts/Release/AU/**
             build/Morass_artefacts/Release/AUv3/**
+            build/Morass_artefacts/Release/Standalone/**
+
+  # Linux builds inside a container so the JUCE system deps can be apt-installed
+  # as root — no host provisioning / passwordless sudo needed. (Requires Docker
+  # on the self-hosted Linux runner.)
+  build-linux:
+    name: Linux (self-hosted container, VST3 / Standalone)
+    runs-on: [ self-hosted, Linux, X64 ]
+    container:
+      image: ubuntu:24.04
+    steps:
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            git ca-certificates build-essential cmake ninja-build pkg-config \
+            libasound2-dev libjack-jackd2-dev \
+            libx11-dev libxext-dev libxinerama-dev libxrandr-dev libxcursor-dev libxcomposite-dev \
+            libfreetype6-dev libfontconfig1-dev libgl1-mesa-dev libcurl4-openssl-dev \
+            xvfb unzip curl
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache JUCE / _deps
+        uses: actions/cache@v4
+        with:
+          path: build/_deps
+          key: deps-linux-juce-8.0.4
+          restore-keys: deps-linux-
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DMORASS_BUILD_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Test
+        run: xvfb-run -a ctest --test-dir build --build-config Release --output-on-failure
+
+      - name: Validate VST3 (pluginval)
+        run: |
+          curl -sL https://github.com/Tracktion/pluginval/releases/download/v1.0.3/pluginval_Linux.zip -o pluginval.zip
+          unzip -q pluginval.zip
+          chmod +x pluginval
+          xvfb-run -a ./pluginval --strictness-level 10 --timeout-ms 120000 \
+            --validate "build/Morass_artefacts/Release/VST3/Morass.vst3"
+
+      - name: Upload plugin artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Morass-linux
+          if-no-files-found: warn
+          path: |
+            build/Morass_artefacts/Release/VST3/**
             build/Morass_artefacts/Release/Standalone/**
