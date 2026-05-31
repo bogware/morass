@@ -75,12 +75,16 @@ jobs:
     runs-on: [ self-hosted, Linux, X64 ]
     container:
       image: ubuntu:24.04
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: "3G"
+      BUILD_JOBS: "2"
     steps:
       - name: Install build dependencies
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            git ca-certificates build-essential cmake ninja-build pkg-config \
+            git ca-certificates build-essential cmake ninja-build ccache pkg-config \
             libasound2-dev libjack-jackd2-dev \
             libx11-dev libxext-dev libxinerama-dev libxrandr-dev libxcursor-dev libxcomposite-dev \
             libfreetype6-dev libfontconfig1-dev libgl1-mesa-dev libcurl4-openssl-dev \
@@ -101,11 +105,20 @@ jobs:
           key: deps-linux-juce-8.0.4
           restore-keys: deps-linux-
 
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-linux-${{ github.sha }}
+          restore-keys: ccache-linux-
+
       - name: Configure
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 
       - name: Build
-        run: cmake --build build --config Release --parallel
+        run: cmake --build build --parallel "${BUILD_JOBS}"
 
       - name: Package (Linux)
         run: bash packaging/linux/build_package.sh

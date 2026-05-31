@@ -91,12 +91,20 @@ jobs:
     runs-on: [ self-hosted, Linux, X64 ]
     container:
       image: ubuntu:24.04
+    env:
+      # ccache de-duplicates the per-target JUCE recompiles (within a run and
+      # across runs), turning the ~1 h clean build into ~30 min cold / minutes warm.
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: "3G"
+      # Conservative parallelism so simultaneous heavy JUCE compiles don't
+      # exhaust RAM and thrash on a small VM. Override by editing this value.
+      BUILD_JOBS: "2"
     steps:
       - name: Install build dependencies
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            git ca-certificates build-essential cmake ninja-build pkg-config \
+            git ca-certificates build-essential cmake ninja-build ccache pkg-config \
             libasound2-dev libjack-jackd2-dev \
             libx11-dev libxext-dev libxinerama-dev libxrandr-dev libxcursor-dev libxcomposite-dev \
             libfreetype6-dev libfontconfig1-dev libgl1-mesa-dev libcurl4-openssl-dev \
@@ -112,14 +120,26 @@ jobs:
           key: deps-linux-juce-8.0.4
           restore-keys: deps-linux-
 
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-linux-${{ github.sha }}
+          restore-keys: ccache-linux-
+
       - name: Configure
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DMORASS_BUILD_TESTS=ON
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DMORASS_BUILD_TESTS=ON \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 
       - name: Build
-        run: cmake --build build --config Release --parallel
+        run: cmake --build build --parallel "${BUILD_JOBS}"
+
+      - name: ccache stats
+        run: ccache -s || true
 
       - name: Test
-        run: xvfb-run -a ctest --test-dir build --build-config Release --output-on-failure
+        run: xvfb-run -a ctest --test-dir build --output-on-failure
 
       - name: Validate VST3 (pluginval)
         run: |
