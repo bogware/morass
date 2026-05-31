@@ -123,8 +123,10 @@ target_link_libraries(Morass
         juce::juce_audio_utils
     PUBLIC
         juce::juce_recommended_config_flags
-        juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags)
+# NOTE: LTO (juce_recommended_lto_flags) is intentionally omitted. On Linux/GCC it
+# breaks the plugin .so link ("ld: final link failed: bad value"), especially with
+# ccache caching the LTO bytecode objects; the optimization gain here is marginal.
 
 # ----------------------------------------------------------------------------
 #  Tests
