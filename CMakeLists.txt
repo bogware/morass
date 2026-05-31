@@ -13,6 +13,12 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Minimum macOS version")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "macOS universal binary")
 
+# The static libs (MorassDSP/MorassPresets) are linked into the plugin's shared
+# object; on Linux/GCC every object in a .so must be position-independent, or the
+# link fails with "relocation ... can not be used when making a shared object".
+# No-op on Windows (MSVC) and macOS (already PIC).
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
 option(MORASS_BUILD_TESTS "Build the Morass DSP test suite" OFF)
 option(MORASS_COPY_AFTER_BUILD "Install the plugin to the user plugin folders after building" OFF)
 
