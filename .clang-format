@@ -1,0 +1,16 @@
+# Approximates the JUCE house style used throughout src/.
+---
+Language: Cpp
+BasedOnStyle: LLVM
+AccessModifierOffset: -4
+AlignAfterOpenBracket: Align
+AllowShortFunctionsOnASingleLine: Inline
+BreakBeforeBraces: Allman
+ColumnLimit: 100
+IndentWidth: 4
+NamespaceIndentation: None
+PointerAlignment: Left
+SpaceBeforeParens: Always
+SortIncludes: false
+TabWidth: 4
+UseTab: Never

@@ -1,0 +1,21 @@
+Morass — a vocal-shaping audio plugin
+Copyright (C) 2026  Morass Audio
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. See the LICENSE file for the full GPLv3 text.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+--------------------------------------------------------------------------------
+THIRD-PARTY NOTICES
+--------------------------------------------------------------------------------
+
+JUCE (https://juce.com), © Raw Material Software Limited.
+  This software is built with the JUCE framework. JUCE is dual-licensed: the
+  free edition is GPL/AGPL, which is why Morass is distributed under GPLv3.
+  To ship a closed-source commercial build, obtain a commercial JUCE license at
+  https://juce.com/get-juce and relicense this project's own source accordingly.

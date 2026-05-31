@@ -1,0 +1,41 @@
+# Build output
+build/
+out/
+cmake-build-*/
+*.dir/
+
+# Fetched dependencies
+_deps/
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.user
+*.xcodeproj/
+*.xcworkspace/
+DerivedData/
+
+# OS cruft
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Packaging artifacts
+*.pkg
+*.dmg
+*.exe
+*.zip
+dist/
+artifacts/
+
+# Local secrets / signing material (NEVER commit these)
+*.p12
+*.cer
+*.provisionprofile
+*.entitlements.local
+.env
+.env.local
+
+# Claude Code harness state
+.claude/
