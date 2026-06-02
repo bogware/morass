@@ -47,6 +47,24 @@ jobs:
       - name: Build
         run: cmake --build build --config Release --parallel
 
+      # Refuse to release an arm64-only macOS build (won't run on Intel Macs).
+      - name: Verify universal binary (macOS)
+        if: matrix.os == 'macos'
+        run: |
+          set -e
+          for f in \
+            "build/Morass_artefacts/Release/AU/Morass.component/Contents/MacOS/Morass" \
+            "build/Morass_artefacts/Release/VST3/Morass.vst3/Contents/MacOS/Morass"; do
+            [ -f "$f" ] || { echo "::error::missing binary $f"; exit 1; }
+            archs="$(lipo -archs "$f")"
+            echo "$f -> $archs"
+            for need in x86_64 arm64; do
+              echo "$archs" | grep -qw "$need" \
+                || { echo "::error::$f missing $need slice — refusing to release"; exit 1; }
+            done
+          done
+          echo "✓ Universal (x86_64 + arm64) confirmed."
+
       - name: Package (macOS)
         if: matrix.os == 'macos'
         env:
