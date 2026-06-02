@@ -44,6 +44,29 @@ jobs:
       - name: Build
         run: cmake --build build --config Release --parallel
 
+      # Hard gate: an arm64-only macOS build loads fine on the (Apple-Silicon) CI
+      # runner but is broken on every Intel Mac. Fail the build if any shipped
+      # bundle is missing the x86_64 OR arm64 slice, so this can't regress again.
+      - name: Verify universal binary (macOS)
+        if: matrix.os == 'macos'
+        run: |
+          set -e
+          bins=(
+            "build/Morass_artefacts/Release/AU/Morass.component/Contents/MacOS/Morass"
+            "build/Morass_artefacts/Release/VST3/Morass.vst3/Contents/MacOS/Morass"
+            "build/Morass_artefacts/Release/Standalone/Morass.app/Contents/MacOS/Morass"
+          )
+          for f in "${bins[@]}"; do
+            [ -f "$f" ] || { echo "::error::missing binary $f"; exit 1; }
+            archs="$(lipo -archs "$f")"
+            echo "$f -> $archs"
+            for need in x86_64 arm64; do
+              echo "$archs" | grep -qw "$need" \
+                || { echo "::error::$f is missing the $need slice (not universal)"; exit 1; }
+            done
+          done
+          echo "✓ Universal (x86_64 + arm64) confirmed on all bundles."
+
       - name: Test
         run: ctest --test-dir build --build-config Release --output-on-failure
 
@@ -55,13 +78,27 @@ jobs:
           ./pluginval.app/Contents/MacOS/pluginval --strictness-level 10 --timeout-ms 120000 \
             --validate "build/Morass_artefacts/Release/VST3/Morass.vst3"
 
-      - name: Validate AU (auval, macOS)
+      - name: Validate AU (auval, macOS arm64)
         if: matrix.os == 'macos'
         run: |
           mkdir -p ~/Library/Audio/Plug-Ins/Components
           cp -R build/Morass_artefacts/Release/AU/Morass.component ~/Library/Audio/Plug-Ins/Components/
           killall -9 AudioComponentRegistrar 2>/dev/null || true
           auval -v aufx Mora Mrss
+
+      # Validate the x86_64 slice the way an Intel Mac / Logic-on-Intel actually
+      # loads it. The CI runner is Apple Silicon, so we run the x86_64 auval
+      # under Rosetta. Best-effort: if Rosetta can't be installed on the runner
+      # we don't fail the build (the universal hard-gate above already proves the
+      # slice exists); this step adds "it actually instantiates on Intel" proof.
+      - name: Validate AU (auval, macOS x86_64 via Rosetta)
+        if: matrix.os == 'macos'
+        continue-on-error: true
+        run: |
+          softwareupdate --install-rosetta --agree-to-license || {
+            echo "Rosetta unavailable on this runner — skipping x86_64 auval."; exit 0; }
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          arch -x86_64 auval -v aufx Mora Mrss
 
       - name: Validate VST3 (pluginval, Windows)
         if: matrix.os == 'windows'

@@ -30,15 +30,38 @@ VST3="${ARTEFACTS}/VST3/${PRODUCT}.vst3"
 
 echo "==> Packaging ${PRODUCT} ${VERSION}"
 
-# --- Optional code-signing of the bundles --------------------------------
+# --- Verify universal (Intel + Apple Silicon) before shipping ------------
+# A release MUST run on both architectures; refuse to package otherwise.
+for bundle in "${AU}" "${VST3}"; do
+  [[ -d "${bundle}" ]] || continue
+  bin="${bundle}/Contents/MacOS/${PRODUCT}"
+  archs="$(lipo -archs "${bin}" 2>/dev/null || echo '?')"
+  echo "    ${bundle##*/} -> ${archs}"
+  for need in x86_64 arm64; do
+    if ! echo "${archs}" | grep -qw "${need}"; then
+      echo "!!  ${bin} is missing the ${need} slice (not universal) — aborting." >&2
+      exit 1
+    fi
+  done
+done
+echo "==> Universal (x86_64 + arm64) confirmed."
+
+# --- Code-signing of the bundles -----------------------------------------
+# With a Developer ID we do a proper, notarizable signature. Without one we
+# still apply an AD-HOC signature: it costs nothing, is required for the binary
+# to load on Apple Silicon, and replaces any seal broken by cross-building so
+# Gatekeeper won't silently refuse to load the plugin.
 if [[ -n "${DEVELOPER_ID_APP:-}" ]]; then
-  echo "==> Code-signing plugin bundles"
+  echo "==> Code-signing plugin bundles (Developer ID)"
   for bundle in "${AU}" "${VST3}"; do
     [[ -d "${bundle}" ]] && codesign --force --deep --options runtime --timestamp \
       --sign "${DEVELOPER_ID_APP}" "${bundle}"
   done
 else
-  echo "==> DEVELOPER_ID_APP not set — skipping code-signing (unsigned build)"
+  echo "==> DEVELOPER_ID_APP not set — applying ad-hoc signatures (unsigned dist)"
+  for bundle in "${AU}" "${VST3}"; do
+    [[ -d "${bundle}" ]] && codesign --force --deep --sign - "${bundle}"
+  done
 fi
 
 # --- Lay out the install payload -----------------------------------------

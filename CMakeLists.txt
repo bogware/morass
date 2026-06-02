@@ -6,12 +6,26 @@ cmake_minimum_required(VERSION 3.22)
 #  Branding lives here: change PROJECT_*, COMPANY_*, and the *_CODE values
 #  below to rebrand the plugin. Everything else derives from these.
 # ----------------------------------------------------------------------------
+# ----------------------------------------------------------------------------
+#  macOS architecture / deployment target.
+#
+#  CRITICAL: these MUST be set BEFORE project(). project() runs the compiler
+#  detection that locks in the target architecture(s); setting them afterwards
+#  is a well-known CMake footgun that silently yields a HOST-ONLY binary — e.g.
+#  an arm64-only build on an Apple-Silicon CI runner, which will NOT load on an
+#  Intel Mac (or in older Logic on Intel). We force a universal arm64 + x86_64
+#  binary so a single artifact runs on both Intel and Apple Silicon Macs.
+#  (No-ops on Windows / Linux.)
+#
+#  Note: clang automatically raises the arm64 slice's minimum to macOS 11.0
+#  (arm64 macOS never existed before 11); the x86_64 slice honors 10.13.
+set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Minimum macOS version (x86_64 slice)")
+set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "macOS universal binary (Intel + Apple Silicon)")
+
 project(Morass VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Minimum macOS version")
-set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "macOS universal binary")
 
 # The static libs (MorassDSP/MorassPresets) are linked into the plugin's shared
 # object; on Linux/GCC every object in a .so must be position-independent, or the

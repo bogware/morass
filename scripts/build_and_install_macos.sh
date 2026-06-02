@@ -39,6 +39,18 @@ install_bundle () {  # <src> <dest-dir>
   fi
 }
 
+# Confirm the build is universal (arm64 + x86_64) so it runs on Intel & Apple
+# Silicon Macs alike. On a single-arch result, warn loudly — that's the usual
+# cause of "Logic on Intel can't load the plugin".
+if [[ -f "$AU/Contents/MacOS/Morass" ]]; then
+  ARCHS="$(lipo -archs "$AU/Contents/MacOS/Morass" 2>/dev/null || echo '?')"
+  echo "==> Built architectures: $ARCHS"
+  for need in x86_64 arm64; do
+    echo "$ARCHS" | grep -qw "$need" \
+      || echo "!!  WARNING: missing $need slice — not universal (won't run on $need Macs)."
+  done
+fi
+
 echo "==> Installing"
 install_bundle "$AU"   "$AU_DEST"
 install_bundle "$VST3" "$VST3_DEST"
