@@ -7,26 +7,37 @@ namespace
 {
     struct KnobSpec { const char* paramID; };
     struct SectionSpec { const char* name; std::vector<KnobSpec> knobs; };
+    struct PageSpec { const char* name; std::vector<SectionSpec> sections; };
 
-    // The UI layout, top to bottom. Mirrors the signal-chain order.
-    const std::vector<SectionSpec> sections = {
-        { "Input",      { { morass::id::inputGain }, { morass::id::hpFreq } } },
-        { "Clean Up",   { { morass::id::micAmount }, { morass::id::gateThresh }, { morass::id::gateRange },
-                          { morass::id::hissFreq }, { morass::id::hissThresh }, { morass::id::hissAmount } } },
-        { "EQ",         { { morass::id::lowShelfFreq }, { morass::id::lowShelfGain },
-                          { morass::id::lowMidFreq }, { morass::id::lowMidGain }, { morass::id::lowMidQ },
-                          { morass::id::lowMidDynThresh }, { morass::id::lowMidDynRange },
-                          { morass::id::presenceFreq }, { morass::id::presenceGain }, { morass::id::presenceQ },
-                          { morass::id::presenceDynThresh }, { morass::id::presenceDynRange },
-                          { morass::id::airFreq }, { morass::id::airGain } } },
-        { "Compressor", { { morass::id::compThresh }, { morass::id::compRatio }, { morass::id::compAttack },
-                          { morass::id::compRelease }, { morass::id::compMakeup }, { morass::id::compLookahead } } },
-        { "De-Esser",   { { morass::id::deEssFreq }, { morass::id::deEssThresh }, { morass::id::deEssAmount } } },
-        { "Saturation", { { morass::id::satDrive }, { morass::id::satMix } } },
-        { "Air & Width", { { morass::id::excFreq }, { morass::id::excAmount }, { morass::id::doublerAmount } } },
-        { "Reverb",     { { morass::id::reverbMix }, { morass::id::reverbSize },
-                          { morass::id::reverbDamping }, { morass::id::reverbWidth }, { morass::id::reverbPredelay } } },
-        { "Output",     { { morass::id::outputGain } } },
+    // The knob controls, grouped into tabs (pages). Each page holds one or more
+    // sections; sections still mirror the signal-chain order. Tabbing keeps the
+    // window short instead of one very tall column that gets clipped by the host.
+    const std::vector<PageSpec> pages = {
+        { "Input / Clean", {
+            { "Input",    { { morass::id::inputGain }, { morass::id::hpFreq } } },
+            { "Clean Up", { { morass::id::micAmount }, { morass::id::gateThresh }, { morass::id::gateRange },
+                            { morass::id::hissFreq }, { morass::id::hissThresh }, { morass::id::hissAmount } } },
+        } },
+        { "EQ", {
+            { "EQ", { { morass::id::lowShelfFreq }, { morass::id::lowShelfGain },
+                      { morass::id::lowMidFreq }, { morass::id::lowMidGain }, { morass::id::lowMidQ },
+                      { morass::id::lowMidDynThresh }, { morass::id::lowMidDynRange },
+                      { morass::id::presenceFreq }, { morass::id::presenceGain }, { morass::id::presenceQ },
+                      { morass::id::presenceDynThresh }, { morass::id::presenceDynRange },
+                      { morass::id::airFreq }, { morass::id::airGain } } },
+        } },
+        { "Dynamics", {
+            { "Compressor", { { morass::id::compThresh }, { morass::id::compRatio }, { morass::id::compAttack },
+                              { morass::id::compRelease }, { morass::id::compMakeup }, { morass::id::compLookahead } } },
+            { "De-Esser",   { { morass::id::deEssFreq }, { morass::id::deEssThresh }, { morass::id::deEssAmount } } },
+            { "Output",     { { morass::id::outputGain } } },
+        } },
+        { "Color & Space", {
+            { "Saturation",  { { morass::id::satDrive }, { morass::id::satMix } } },
+            { "Air & Width", { { morass::id::excFreq }, { morass::id::excAmount }, { morass::id::doublerAmount } } },
+            { "Reverb",      { { morass::id::reverbMix }, { morass::id::reverbSize }, { morass::id::reverbDamping },
+                               { morass::id::reverbWidth }, { morass::id::reverbPredelay } } },
+        } },
     };
 
     // Human-friendly tooltips per parameter.
@@ -210,6 +221,9 @@ MorassAudioProcessorEditor::MorassAudioProcessorEditor (MorassAudioProcessor& p)
     updatePresetDisplay();
     updateABButtons();
 
+    if (! tabButtons.isEmpty())
+        tabButtons[0]->setToggleState (true, juce::dontSendNotification);
+
     content.setSize (designW, designH);
     layoutContent();
 
@@ -250,34 +264,61 @@ void MorassAudioProcessorEditor::buildControls()
 {
     auto& apvts = processorRef.getValueTreeState();
 
-    for (const auto& section : sections)
+    for (size_t pageIdx = 0; pageIdx < pages.size(); ++pageIdx)
     {
-        auto* header = sectionHeaders.add (new juce::Label ({}, section.name));
-        header->setFont (juce::Font (juce::FontOptions (13.0f, juce::Font::bold)));
-        header->setColour (juce::Label::textColourId, lookAndFeel.accent);
-        content.addAndMakeVisible (header);
-
-        for (const auto& knob : section.knobs)
+        for (const auto& section : pages[pageIdx].sections)
         {
-            auto* param = apvts.getParameter (knob.paramID);
+            auto* header = sectionHeaders.add (new juce::Label ({}, section.name));
+            header->setFont (juce::Font (juce::FontOptions (13.0f, juce::Font::bold)));
+            header->setColour (juce::Label::textColourId, lookAndFeel.accent);
+            content.addAndMakeVisible (header);
 
-            auto* slider = sliders.add (new juce::Slider (
-                juce::Slider::RotaryHorizontalVerticalDrag,
-                juce::Slider::TextBoxBelow));
-            slider->setTextBoxStyle (juce::Slider::TextBoxBelow, false, 64, 16);
-            slider->setTooltip (tooltipFor (knob.paramID, param->getName (24)));
-            content.addAndMakeVisible (slider);
+            for (const auto& knob : section.knobs)
+            {
+                auto* param = apvts.getParameter (knob.paramID);
 
-            auto* label = sliderLabels.add (new juce::Label ({}, param->getName (24)));
-            label->setJustificationType (juce::Justification::centred);
-            label->setFont (juce::Font (juce::FontOptions (11.0f)));
-            content.addAndMakeVisible (label);
+                auto* slider = sliders.add (new juce::Slider (
+                    juce::Slider::RotaryHorizontalVerticalDrag,
+                    juce::Slider::TextBoxBelow));
+                slider->setTextBoxStyle (juce::Slider::TextBoxBelow, false, 64, 16);
+                slider->setTooltip (tooltipFor (knob.paramID, param->getName (24)));
+                content.addAndMakeVisible (slider);
 
-            sliderAttachments.add (new SliderAttachment (apvts, knob.paramID, *slider));
+                auto* label = sliderLabels.add (new juce::Label ({}, param->getName (24)));
+                label->setJustificationType (juce::Justification::centred);
+                label->setFont (juce::Font (juce::FontOptions (11.0f)));
+                content.addAndMakeVisible (label);
+
+                sliderAttachments.add (new SliderAttachment (apvts, knob.paramID, *slider));
+            }
+
+            sectionKnobCounts.push_back ((int) section.knobs.size());
+            sectionPage.push_back ((int) pageIdx);
         }
-
-        sectionKnobCounts.push_back ((int) section.knobs.size());
     }
+
+    // Tab buttons — one per page, mutually exclusive.
+    for (size_t pageIdx = 0; pageIdx < pages.size(); ++pageIdx)
+    {
+        auto* tab = tabButtons.add (new juce::TextButton (pages[pageIdx].name));
+        tab->setClickingTogglesState (true);
+        tab->setRadioGroupId (2002);
+        tab->setConnectedEdges (juce::Button::ConnectedOnLeft | juce::Button::ConnectedOnRight);
+        tab->setColour (juce::TextButton::buttonOnColourId, lookAndFeel.accent);
+        content.addAndMakeVisible (tab);
+        const int thisPage = (int) pageIdx;
+        tab->onClick = [this, thisPage] { showPage (thisPage); };
+    }
+}
+
+void MorassAudioProcessorEditor::showPage (int pageIndex)
+{
+    currentPage = juce::jlimit (0, (int) pages.size() - 1, pageIndex);
+
+    for (int i = 0; i < tabButtons.size(); ++i)
+        tabButtons[i]->setToggleState (i == currentPage, juce::dontSendNotification);
+
+    layoutContent();   // re-shows/hides and re-positions the active page's knobs
 }
 
 void MorassAudioProcessorEditor::updatePresetDisplay()
@@ -489,21 +530,53 @@ void MorassAudioProcessorEditor::layoutContent()
 
     area.removeFromTop (10);
 
-    // --- Knob sections ---
+    // --- Tab bar: one button per knob page ---
+    auto tabRow = area.removeFromTop (28);
+    if (! tabButtons.isEmpty())
+    {
+        const int tabW = tabRow.getWidth() / tabButtons.size();
+        for (int i = 0; i < tabButtons.size(); ++i)
+        {
+            // Give the last tab any rounding remainder so the row fills exactly.
+            auto cell = (i == tabButtons.size() - 1) ? tabRow : tabRow.removeFromLeft (tabW);
+            tabButtons[i]->setBounds (cell);
+        }
+    }
+
+    area.removeFromTop (10);
+
+    // --- Knob sections: only the active tab's sections are shown/positioned ---
     int knobIndex = 0;
     for (size_t s = 0; s < sectionKnobCounts.size(); ++s)
     {
-        sectionHeaders[(int) s]->setBounds (area.removeFromTop (headerH));
-
         const int count = sectionKnobCounts[s];
-        const int perRow = juce::jmax (1, area.getWidth() / knobW);
+        const bool onPage = (s < sectionPage.size() && sectionPage[s] == currentPage);
 
+        auto* header = sectionHeaders[(int) s];
+        header->setVisible (onPage);
+
+        if (! onPage)
+        {
+            // Hide off-tab knobs and keep the running index in sync.
+            for (int i = 0; i < count; ++i, ++knobIndex)
+            {
+                sliders[knobIndex]->setVisible (false);
+                sliderLabels[knobIndex]->setVisible (false);
+            }
+            continue;
+        }
+
+        header->setBounds (area.removeFromTop (headerH));
+
+        const int perRow = juce::jmax (1, area.getWidth() / knobW);
         for (int i = 0; i < count; )
         {
             auto row = area.removeFromTop (knobH);
             for (int col = 0; col < perRow && i < count; ++col, ++i, ++knobIndex)
             {
                 auto cell = row.removeFromLeft (knobW);
+                sliderLabels[knobIndex]->setVisible (true);
+                sliders[knobIndex]->setVisible (true);
                 sliderLabels[knobIndex]->setBounds (cell.removeFromTop (16));
                 sliders[knobIndex]->setBounds (cell);
             }

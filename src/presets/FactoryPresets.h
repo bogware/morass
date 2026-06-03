@@ -7,7 +7,7 @@
 namespace morass
 {
 /**
-    The built-in factory preset library (100+ presets).
+    The built-in factory preset library (140+ presets).
 
     Each preset is a sparse map of (parameter id -> plain value); any parameter a
     preset doesn't mention is reset to its default before the preset is applied.
@@ -538,6 +538,173 @@ inline std::vector<Preset> getFactoryPresets()
          "Mid/Side mode showcase — wide and controlled.",
          { { hpFreq, 95 }, { procMode, 1 }, { presenceGain, 3 }, { airGain, 3 },
            { compThresh, -24 }, { compRatio, 5 }, { reverbMix, 18 }, { reverbWidth, 100 } });
+
+    // ===================== Studio / Console (gear-style) =====================
+    // Signature processing chains inspired by classic studio hardware. Names are
+    // descriptive of the technique, not affiliated with any manufacturer.
+    add ("FET Slam", "Studio / Console", { "fet", "punch", "1176-style" },
+         "Fast FET-style limiting — aggressive, upfront punch.",
+         { { hpFreq, 80 }, { presenceFreq, 4000 }, { presenceGain, 3 }, { compThresh, -26 },
+           { compRatio, 12 }, { compAttack, 0.5f }, { compRelease, 80 }, { compMakeup, 8 },
+           { compLookahead, 1 }, { satDrive, 25 }, { satMix, 30 } });
+    add ("Opto Glue", "Studio / Console", { "opto", "smooth", "la-2a-style" },
+         "Gentle optical-style leveling — smooth and musical.",
+         { { hpFreq, 70 }, { lowShelfGain, 1 }, { presenceGain, 1.5f }, { compThresh, -20 },
+           { compRatio, 3 }, { compAttack, 25 }, { compRelease, 300 }, { compMakeup, 4 } });
+    add ("Vari-Mu Smooth", "Studio / Console", { "vari-mu", "tube", "vintage" },
+         "Tube vari-mu glue — rounded, program-dependent.",
+         { { hpFreq, 75 }, { lowShelfGain, 1.5f }, { presenceGain, 1 }, { airGain, 1 },
+           { compThresh, -18 }, { compRatio, 2.5f }, { compAttack, 20 }, { compRelease, 400 },
+           { compMakeup, 3 }, { satDrive, 30 }, { satMix, 35 } });
+    add ("Neve Warmth", "Studio / Console", { "console", "warm", "1073-style" },
+         "Console-preamp warmth with a presence lift.",
+         { { hpFreq, 80 }, { lowShelfFreq, 110 }, { lowShelfGain, 2.5f }, { presenceFreq, 3500 },
+           { presenceGain, 3 }, { airGain, 2 }, { compThresh, -20 }, { compRatio, 3 },
+           { compMakeup, 4 }, { satDrive, 35 }, { satMix, 40 }, { micTarget, 4 } });
+    add ("Tube EQ Air", "Studio / Console", { "pultec-style", "air", "low-end" },
+         "Simultaneous low-end weight and silky high air.",
+         { { hpFreq, 60 }, { lowShelfFreq, 100 }, { lowShelfGain, 3 }, { airFreq, 12000 },
+           { airGain, 5 }, { compThresh, -18 }, { compRatio, 2.5f }, { compMakeup, 2 } });
+    add ("British Bus", "Studio / Console", { "bus", "tight", "ssl-style" },
+         "Tight console-bus glue for a polished lead.",
+         { { hpFreq, 85 }, { presenceGain, 2.5f }, { airGain, 2 }, { compThresh, -22 },
+           { compRatio, 4 }, { compAttack, 10 }, { compRelease, 120 }, { compMakeup, 5 },
+           { satDrive, 20 } });
+    add ("Parallel Smash", "Studio / Console", { "parallel", "nyc", "punch" },
+         "New-York parallel compression — blended power.",
+         { { hpFreq, 80 }, { presenceGain, 3 }, { compThresh, -34 }, { compRatio, 10 },
+           { compAttack, 5 }, { compRelease, 100 }, { compMakeup, 6 }, { satDrive, 25 },
+           { satMix, 30 } });
+    add ("Distress Crush", "Studio / Console", { "aggressive", "dense", "distressor-style" },
+         "British-mode crush — dense, saturated, loud.",
+         { { hpFreq, 90 }, { presenceGain, 4 }, { compThresh, -32 }, { compRatio, 12 },
+           { compAttack, 2 }, { compRelease, 90 }, { compMakeup, 9 }, { satDrive, 45 },
+           { satMix, 55 }, { osQuality, 2 } });
+    add ("EMT Plate Lead", "Studio / Console", { "plate", "vintage", "sheen" },
+         "Classic studio-plate sheen on a controlled lead.",
+         { { hpFreq, 90 }, { presenceGain, 2.5f }, { airGain, 2 }, { compThresh, -20 },
+           { compRatio, 4 }, { compMakeup, 4 }, { reverbMix, 26 }, { reverbAlgo, 1 },
+           { reverbSize, 60 }, { reverbPredelay, 18 } });
+    add ("Abbey Chamber", "Studio / Console", { "chamber", "space", "vintage" },
+         "Lush chamber-style ambience with depth.",
+         { { hpFreq, 85 }, { presenceGain, 2 }, { airGain, 3 }, { compThresh, -20 },
+           { compRatio, 3.5f }, { reverbMix, 24 }, { reverbAlgo, 2 }, { reverbSize, 70 },
+           { reverbPredelay, 25 }, { reverbDamping, 40 } });
+    add ("Tube Mic Sheen", "Studio / Console", { "condenser", "sheen", "u87-style" },
+         "Large-diaphragm condenser sheen and polish.",
+         { { hpFreq, 80 }, { micTarget, 4 }, { presenceGain, 2 }, { airFreq, 12000 },
+           { airGain, 4 }, { compThresh, -20 }, { compRatio, 3 }, { compMakeup, 3 },
+           { deEssAmount, 55 } });
+    add ("Broadcast Iron", "Studio / Console", { "broadcast", "radio", "sm7b-style" },
+         "Thick, consistent broadcast chain.",
+         { { hpFreq, 70 }, { micTarget, 1 }, { lowShelfGain, 2 }, { presenceFreq, 3000 },
+           { presenceGain, 3 }, { compThresh, -28 }, { compRatio, 6 }, { compMakeup, 7 },
+           { deEssAmount, 55 }, { satDrive, 30 } });
+    add ("De-Ess Surgeon", "Studio / Console", { "de-ess", "corrective", "clinical" },
+         "Transparent, surgical sibilance control.",
+         { { hpFreq, 85 }, { deEssFreq, 7000 }, { deEssThresh, -28 }, { deEssAmount, 75 },
+           { presenceGain, 1 } });
+    add ("Mix Glue Subtle", "Studio / Console", { "glue", "subtle", "mix" },
+         "Barely-there glue to seat a finished take.",
+         { { hpFreq, 70 }, { compThresh, -16 }, { compRatio, 2 }, { compMakeup, 2 },
+           { presenceGain, 1 }, { airGain, 1.5f }, { reverbMix, 8 } });
+
+    // ===================== Chart / Trending (modern hits) ====================
+    // Production styles heard across the current Top-10 and trending genres.
+    add ("Chart Pop Diva", "Chart / Trending", { "pop", "diva", "modern" },
+         "Big, bright, radio-ready modern pop lead.",
+         { { hpFreq, 100 }, { lowMidFreq, 300 }, { lowMidGain, -2 }, { presenceFreq, 5000 },
+           { presenceGain, 4 }, { airFreq, 12000 }, { airGain, 5 }, { compThresh, -26 },
+           { compRatio, 5 }, { compAttack, 4 }, { compMakeup, 6 }, { compLookahead, 2 },
+           { deEssAmount, 65 }, { presenceDynOn, 1 }, { presenceDynThresh, -20 },
+           { satDrive, 20 }, { satMix, 25 }, { reverbMix, 16 }, { reverbAlgo, 1 }, { reverbPredelay, 18 } });
+    add ("Breathy Bedroom Pop", "Chart / Trending", { "intimate", "breathy", "lofi-pop" },
+         "Ultra-close, breathy modern bedroom-pop vocal.",
+         { { hpFreq, 75 }, { lowShelfGain, 1 }, { presenceGain, 1.5f }, { airGain, 4 },
+           { compThresh, -16 }, { compRatio, 2.5f }, { compMakeup, 2 }, { deEssAmount, 50 },
+           { satDrive, 20 }, { reverbMix, 18 }, { reverbSize, 55 }, { reverbPredelay, 20 } });
+    add ("Whisper-Sing", "Chart / Trending", { "whisper", "intimate", "soft" },
+         "Soft whisper-sung delivery, detailed and close.",
+         { { hpFreq, 80 }, { presenceGain, 1 }, { airGain, 5 }, { compThresh, -14 },
+           { compRatio, 2.5f }, { deEssAmount, 55 }, { reverbMix, 16 }, { reverbPredelay, 15 } });
+    add ("TikTok Bright", "Chart / Trending", { "viral", "bright", "loud" },
+         "Instantly bright and loud for short-form video.",
+         { { hpFreq, 110 }, { presenceGain, 4 }, { airGain, 6 }, { compThresh, -28 },
+           { compRatio, 6 }, { compMakeup, 8 }, { deEssAmount, 70 }, { satDrive, 25 } });
+    add ("Sad-Girl Pop", "Chart / Trending", { "moody", "wash", "reverb" },
+         "Moody, reverb-washed, emotional pop.",
+         { { hpFreq, 90 }, { presenceGain, 2 }, { airGain, 4 }, { compThresh, -18 },
+           { compRatio, 3 }, { reverbMix, 30 }, { reverbSize, 70 }, { reverbAlgo, 2 },
+           { reverbPredelay, 28 } });
+    add ("Afrobeats Lead", "Chart / Trending", { "afrobeats", "warm", "lead" },
+         "Warm, present Afrobeats lead with a touch of space.",
+         { { hpFreq, 85 }, { lowShelfGain, 1.5f }, { presenceFreq, 3500 }, { presenceGain, 3 },
+           { airGain, 3 }, { compThresh, -22 }, { compRatio, 4 }, { compMakeup, 5 },
+           { deEssAmount, 55 }, { satDrive, 25 }, { reverbMix, 14 }, { reverbAlgo, 1 } });
+    add ("Amapiano Vox", "Chart / Trending", { "amapiano", "wide", "airy" },
+         "Wide, airy vocal to float over log drums.",
+         { { hpFreq, 100 }, { presenceGain, 2 }, { airGain, 4 }, { compThresh, -22 },
+           { compRatio, 4 }, { reverbMix, 24 }, { reverbWidth, 100 }, { reverbAlgo, 2 },
+           { reverbPredelay, 22 }, { doublerAmount, 25 } });
+    add ("Reggaeton Lead", "Chart / Trending", { "reggaeton", "latin", "punchy" },
+         "Upfront, punchy reggaeton lead that cuts.",
+         { { hpFreq, 100 }, { lowMidGain, -2 }, { presenceGain, 4 }, { airGain, 3 },
+           { compThresh, -28 }, { compRatio, 7 }, { compMakeup, 8 }, { deEssAmount, 60 },
+           { satDrive, 30 }, { reverbMix, 10 } });
+    add ("Latin Pop Lead", "Chart / Trending", { "latin", "pop", "polished" },
+         "Polished, energetic Latin-pop lead.",
+         { { hpFreq, 90 }, { presenceGain, 3.5f }, { airGain, 4 }, { compThresh, -24 },
+           { compRatio, 5 }, { compMakeup, 6 }, { deEssAmount, 60 }, { satDrive, 20 },
+           { reverbMix, 14 }, { reverbAlgo, 1 } });
+    add ("K-Pop Gloss", "Chart / Trending", { "kpop", "glossy", "layered" },
+         "Ultra-polished, glossy, layer-ready K-pop sheen.",
+         { { hpFreq, 110 }, { lowMidGain, -2 }, { presenceGain, 4 }, { airFreq, 13000 },
+           { airGain, 6 }, { compThresh, -26 }, { compRatio, 6 }, { compMakeup, 7 },
+           { deEssAmount, 72 }, { presenceDynOn, 1 }, { presenceDynThresh, -18 },
+           { satDrive, 18 }, { reverbMix, 14 }, { reverbAlgo, 1 }, { doublerAmount, 20 } });
+    add ("UK Drill Dark", "Chart / Trending", { "drill", "dark", "gritty" },
+         "Dark, gritty UK-drill vocal with edge.",
+         { { hpFreq, 90 }, { lowShelfGain, 1.5f }, { presenceGain, 3 }, { airGain, -2 },
+           { compThresh, -30 }, { compRatio, 8 }, { compMakeup, 8 }, { satDrive, 45 },
+           { satMix, 50 }, { reverbMix, 6 } });
+    add ("Melodic Drill", "Chart / Trending", { "drill", "melodic", "autotune-ready" },
+         "Smoother melodic-drill tone, tuning-ready.",
+         { { hpFreq, 95 }, { presenceGain, 3 }, { airGain, 2 }, { compThresh, -26 },
+           { compRatio, 6 }, { compMakeup, 6 }, { satDrive, 25 }, { reverbMix, 14 },
+           { reverbAlgo, 1 } });
+    add ("Pluggnb Float", "Chart / Trending", { "plug", "rnb", "dreamy" },
+         "Dreamy, washed plug-RnB float (tune-ready).",
+         { { hpFreq, 100 }, { presenceGain, 2 }, { airGain, 4 }, { compThresh, -22 },
+           { compRatio, 5 }, { reverbMix, 30 }, { reverbSize, 75 }, { reverbAlgo, 2 },
+           { reverbPredelay, 25 }, { doublerAmount, 20 } });
+    add ("Phonk Vox", "Chart / Trending", { "phonk", "lofi", "distorted" },
+         "Dark, distorted, lo-fi phonk vocal.",
+         { { hpFreq, 110 }, { airGain, -4 }, { compThresh, -26 }, { compRatio, 6 },
+           { satDrive, 65 }, { satMix, 65 }, { reverbMix, 12 }, { reverbWidth, 0 } });
+    add ("Emo Rap Melodic", "Chart / Trending", { "emo", "melodic", "wash" },
+         "Saturated, washed melodic emo-rap.",
+         { { hpFreq, 90 }, { presenceGain, 3 }, { airGain, 2 }, { compThresh, -26 },
+           { compRatio, 6 }, { compMakeup, 7 }, { satDrive, 40 }, { satMix, 45 },
+           { reverbMix, 22 }, { reverbAlgo, 1 }, { reverbPredelay, 18 } });
+    add ("Hyperpop Crush", "Chart / Trending", { "hyperpop", "crushed", "extreme" },
+         "Crushed, ultra-bright, in-your-face hyperpop.",
+         { { hpFreq, 130 }, { presenceGain, 6 }, { airGain, 7 }, { compThresh, -32 },
+           { compRatio, 14 }, { compMakeup, 10 }, { deEssAmount, 78 }, { satDrive, 55 },
+           { satMix, 55 }, { presenceDynOn, 1 }, { presenceDynThresh, -16 }, { doublerAmount, 30 } });
+    add ("Country-Pop Crossover", "Chart / Trending", { "country", "pop", "crossover" },
+         "Polished modern country-pop crossover lead.",
+         { { hpFreq, 90 }, { presenceGain, 3.5f }, { airGain, 4 }, { compThresh, -24 },
+           { compRatio, 5 }, { compMakeup, 6 }, { deEssAmount, 60 }, { satDrive, 20 },
+           { reverbMix, 14 }, { reverbAlgo, 1 } });
+    add ("Stadium Anthem", "Chart / Trending", { "anthem", "huge", "wide" },
+         "Huge, wide anthem lead for the big chorus.",
+         { { hpFreq, 90 }, { presenceGain, 4 }, { airGain, 4 }, { compThresh, -26 },
+           { compRatio, 6 }, { compMakeup, 7 }, { reverbMix, 22 }, { reverbSize, 75 },
+           { reverbAlgo, 2 }, { reverbWidth, 100 }, { reverbPredelay, 24 }, { doublerAmount, 25 } });
+    add ("Drumless Acoustic Pop", "Chart / Trending", { "acoustic", "trend", "intimate" },
+         "Intimate acoustic-trend vocal, lightly polished.",
+         { { hpFreq, 80 }, { presenceGain, 2 }, { airGain, 3 }, { compThresh, -16 },
+           { compRatio, 2.5f }, { compMakeup, 3 }, { reverbMix, 14 }, { reverbAlgo, 0 } });
 
     return p;
 }

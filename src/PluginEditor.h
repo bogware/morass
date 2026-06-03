@@ -32,6 +32,7 @@ private:
     void timerCallback() override;
     void buildControls();
     void layoutContent();
+    void showPage (int pageIndex);   // switch the visible knob tab
     void showPresetMenu();
     void updatePresetDisplay();
     void stepPreset (int direction);
@@ -85,9 +86,14 @@ private:
 
     juce::OwnedArray<juce::Label> sectionHeaders;
     std::vector<int> sectionKnobCounts;
+    std::vector<int> sectionPage;     // which tab each section belongs to
+
+    // Tabbed knob area — keeps the window short instead of one tall scroll.
+    juce::OwnedArray<juce::TextButton> tabButtons;
+    int currentPage = 0;
 
     static constexpr int designW = 900;
-    static constexpr int designH = 1240;
+    static constexpr int designH = 700;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MorassAudioProcessorEditor)
 };
