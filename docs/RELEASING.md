@@ -14,34 +14,30 @@ git push origin main --tags
 
 The workflow then:
 
-1. Builds Release on **Linux** + **Windows** (self-hosted runners) and **macOS**
-   (`macos-14`, GitHub-hosted).
+1. Builds Release on **Linux** (`ubuntu-latest`), **Windows** (`windows-latest`)
+   and **macOS** (`macos-14`) — all GitHub-hosted runners.
 2. Packages installers:
    - **macOS** → `.pkg` (installs AU + VST3 system-wide) wrapped in a `.dmg`
    - **Windows** → Inno Setup `.exe` (or a portable `.zip` if Inno Setup is absent)
    - **Linux** → `.tar.gz` containing the VST3 + standalone + `install.sh`
 3. Creates a **GitHub Release** with all installers attached and auto-generated notes.
 
-## Runner setup (self-hosted)
+## Runners
 
-CI/Release build Linux and Windows on **your self-hosted runners** and macOS on a
-GitHub-hosted runner. Register runners under **Settings → Actions → Runners**; the
-workflows match these label sets:
+All jobs run on **GitHub-hosted runners** (free for public repositories) and need
+no setup — `windows-latest` ships Visual Studio 2022 and Inno Setup, the Linux
+jobs run inside an `ubuntu:24.04` container and apt-install their own deps, and
+macOS uses `macos-14`.
 
-- Linux:   `[ self-hosted, Linux, X64 ]`
-- Windows: `[ self-hosted, Windows, X64 ]`
-
-If your runners use different labels, edit the `runner:` entries in
-`.github/workflows/build.yml` and `release.yml`. Runner prerequisites:
-
-- **Linux:** run the one-time provisioner on the runner host —
-  `sudo bash scripts/provision-linux-runner.sh` — which installs the JUCE build
-  deps (freetype, fontconfig, ALSA, X11, GL, xvfb) + CMake/compiler. (Alternatively,
-  give the runner user passwordless `sudo` and the CI job installs them itself.)
-- **Windows:** Visual Studio 2022 (Desktop C++), CMake, and — for the installer —
-  [Inno Setup](https://jrsoftware.org/isinfo.php) (`iscc.exe` on `PATH`; otherwise
-  a portable `.zip` is produced).
-- The macOS job needs no setup (hosted).
+> **Security note — self-hosted runners:** `build.yml` runs on every pull
+> request, i.e. it executes untrusted code from forks. On a public repository
+> you must **never** point it at a self-hosted runner — a malicious PR could run
+> arbitrary code on that machine. If you want self-hosted speed for trusted
+> builds, add a separate workflow that triggers only on `push` to `main` or on
+> tags (never `pull_request`), keep **Settings → Actions → "Require approval for
+> all outside collaborators"** enabled, and isolate the runner (ephemeral VM /
+> container, no ambient credentials). `scripts/provision-linux-runner.sh` is kept
+> for that setup.
 
 ## Code-signing & notarization (optional but recommended)
 
@@ -59,9 +55,9 @@ the pipeline works unsigned out of the box. Add these under
 | `MACOS_NOTARY_PASSWORD`          | app-specific password |
 | `MACOS_NOTARY_TEAM_ID`           | Apple Developer Team ID |
 
-> The signing identities must also be imported into the runner's keychain. For a
-> self-hosted Mac that's a one-time setup; for hosted runners add a keychain-import
-> step (e.g. `apple-actions/import-codesign-certs`) before the packaging step.
+> The signing identities must also be imported into the runner's keychain. On the
+> hosted macOS runner add a keychain-import step (e.g.
+> `apple-actions/import-codesign-certs`) before the packaging step.
 
 ### Windows
 

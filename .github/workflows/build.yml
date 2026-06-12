@@ -11,8 +11,14 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
+# This workflow runs untrusted PR code, so it must stay on GitHub-hosted
+# runners only (free for public repos). NEVER point it at a self-hosted
+# runner: a fork PR could then execute arbitrary code on that machine.
+permissions:
+  contents: read
+
 jobs:
-  # Windows (self-hosted) + macOS (hosted) build directly on the runner.
+  # Windows + macOS build directly on the runner.
   build:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
@@ -20,10 +26,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: Windows (self-hosted, VST3 / Standalone)
-            runner: [ self-hosted, Windows, X64 ]
+          - name: Windows (VST3 / Standalone)
+            runner: windows-latest
             os: windows
-          - name: macOS (hosted, AU / AUv3 / VST3)
+          - name: macOS (AU / AUv3 / VST3)
             runner: macos-14
             os: macos
 
@@ -121,21 +127,18 @@ jobs:
             build/Morass_artefacts/Release/Standalone/**
 
   # Linux builds inside a container so the JUCE system deps can be apt-installed
-  # as root — no host provisioning / passwordless sudo needed. (Requires Docker
-  # on the self-hosted Linux runner.)
+  # as root and the environment stays reproducible.
   build-linux:
-    name: Linux (self-hosted container, VST3 / Standalone)
-    runs-on: [ self-hosted, Linux, X64 ]
+    name: Linux (container, VST3 / Standalone)
+    runs-on: ubuntu-latest
     container:
       image: ubuntu:24.04
     env:
       # ccache de-duplicates the per-target JUCE recompiles (within a run and
-      # across runs), turning the ~1 h clean build into ~30 min cold / minutes warm.
+      # across runs), cutting a clean build down to minutes when warm.
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_MAXSIZE: "3G"
-      # Conservative parallelism so simultaneous heavy JUCE compiles don't
-      # exhaust RAM and thrash on a small VM. Override by editing this value.
-      BUILD_JOBS: "2"
+      BUILD_JOBS: "4"
     steps:
       - name: Install build dependencies
         run: |

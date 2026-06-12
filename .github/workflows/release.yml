@@ -9,11 +9,13 @@ on:
         description: "Version tag to build (e.g. v1.0.0)"
         required: true
 
+# Default the token to read-only; only the release job below gets write.
+# Keep every job on GitHub-hosted runners (free for public repos) — see the
+# security note in build.yml.
 permissions:
-  contents: write   # required to create the GitHub Release
+  contents: read
 
 jobs:
-  # Windows (self-hosted) + macOS (hosted).
   package:
     name: Package ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
@@ -22,7 +24,7 @@ jobs:
       matrix:
         include:
           - name: Windows
-            runner: [ self-hosted, Windows, X64 ]
+            runner: windows-latest
             os: windows
           - name: macOS
             runner: macos-14
@@ -87,16 +89,16 @@ jobs:
           if-no-files-found: error
           path: dist/**
 
-  # Linux packaging in a container (apt as root — no host provisioning needed).
+  # Linux packaging in a container (apt as root — reproducible environment).
   package-linux:
     name: Package Linux
-    runs-on: [ self-hosted, Linux, X64 ]
+    runs-on: ubuntu-latest
     container:
       image: ubuntu:24.04
     env:
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_MAXSIZE: "3G"
-      BUILD_JOBS: "2"
+      BUILD_JOBS: "4"
     steps:
       - name: Install build dependencies
         run: |
@@ -152,6 +154,8 @@ jobs:
     name: Create GitHub Release
     needs: [ package, package-linux ]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # required to create the GitHub Release
     steps:
       - name: Download all installers
         uses: actions/download-artifact@v4
@@ -159,7 +163,9 @@ jobs:
           path: dist
 
       - name: Create / update release
-        uses: softprops/action-gh-release@v2
+        # Third-party action — pinned to the v2 commit SHA so a hijacked tag
+        # can't inject code into a job that holds contents:write.
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           draft: false
           generate_release_notes: true
