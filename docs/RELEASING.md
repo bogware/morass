@@ -14,8 +14,8 @@ git push origin main --tags
 
 The workflow then:
 
-1. Builds Release on **Linux** (`ubuntu-latest`), **Windows** (`windows-latest`)
-   and **macOS** (`macos-14`) — all GitHub-hosted runners.
+1. Builds Release on **Linux** + **Windows** (self-hosted runners) and **macOS**
+   (`macos-14`, GitHub-hosted).
 2. Packages installers:
    - **macOS** → `.pkg` (installs AU + VST3 system-wide) wrapped in a `.dmg`
    - **Windows** → Inno Setup `.exe` (or a portable `.zip` if Inno Setup is absent)
@@ -24,20 +24,36 @@ The workflow then:
 
 ## Runners
 
-All jobs run on **GitHub-hosted runners** (free for public repositories) and need
-no setup — `windows-latest` ships Visual Studio 2022 and Inno Setup, the Linux
-jobs run inside an `ubuntu:24.04` container and apt-install their own deps, and
-macOS uses `macos-14`.
+The runner policy is split by trust level:
 
-> **Security note — self-hosted runners:** `build.yml` runs on every pull
-> request, i.e. it executes untrusted code from forks. On a public repository
-> you must **never** point it at a self-hosted runner — a malicious PR could run
-> arbitrary code on that machine. If you want self-hosted speed for trusted
-> builds, add a separate workflow that triggers only on `push` to `main` or on
-> tags (never `pull_request`), keep **Settings → Actions → "Require approval for
-> all outside collaborators"** enabled, and isolate the runner (ephemeral VM /
-> container, no ambient credentials). `scripts/provision-linux-runner.sh` is kept
-> for that setup.
+- **Pull requests** (`build.yml`) → **GitHub-hosted** runners only
+  (`windows-latest` / `ubuntu-latest` / `macos-14`, free for public repos).
+- **Trusted events** — push to `main`, manual dispatch, release tags → Linux and
+  Windows build on **your self-hosted runners**; macOS is always GitHub-hosted.
+
+> **Security note:** on a public repository, `pull_request` jobs execute
+> untrusted code from forks. They must **never** run on a self-hosted runner — a
+> malicious PR could execute arbitrary code on that machine. The conditional
+> `runs-on` expressions in `build.yml` enforce this split; keep them intact, and
+> keep **Settings → Actions → "Require approval for all outside collaborators"**
+> enabled as a second layer.
+
+Register runners under **Settings → Actions → Runners**; the workflows match
+these label sets:
+
+- Linux:   `[ self-hosted, Linux, X64 ]`
+- Windows: `[ self-hosted, Windows, X64 ]`
+
+If your runners use different labels, edit the `runner:` entries in
+`.github/workflows/build.yml` and `release.yml`. Runner prerequisites:
+
+- **Linux:** Docker (the jobs build inside an `ubuntu:24.04` container, so no
+  other host deps are needed). Alternatively, for container-less builds, run the
+  one-time provisioner `sudo bash scripts/provision-linux-runner.sh`.
+- **Windows:** Visual Studio 2022 (Desktop C++), CMake, and — for the installer —
+  [Inno Setup](https://jrsoftware.org/isinfo.php) (`iscc.exe` on `PATH`; otherwise
+  a portable `.zip` is produced).
+- The macOS job needs no setup (hosted).
 
 ## Code-signing & notarization (optional but recommended)
 

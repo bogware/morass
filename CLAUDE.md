@@ -49,4 +49,4 @@ The core design rule: **DSP knows nothing about JUCE parameters or the UI.** Thr
 
 ## CI
 
-`.github/workflows/build.yml` builds + tests on GitHub-hosted macOS, Windows, and Linux runners, runs pluginval at strictness 10 and auval (incl. x86_64 under Rosetta), and checks macOS artifacts are universal binaries. `release.yml` packages installers on `v*` tags. Security rule: `build.yml` runs untrusted fork-PR code — never point it at a self-hosted runner. Deeper docs: `docs/ARCHITECTURE.md`, `docs/PRESETS.md`, `docs/RELEASING.md`.
+`.github/workflows/build.yml` builds + tests on macOS, Windows, and Linux, runs pluginval at strictness 10 and auval (incl. x86_64 under Rosetta), and checks macOS artifacts are universal binaries. `release.yml` packages installers on `v*` tags. Runner policy (security-critical, do not change): `pull_request` jobs run untrusted fork code and must stay on GitHub-hosted runners — the conditional `runs-on` expressions route only trusted events (push/dispatch/tags) to the self-hosted Linux/Windows runners; macOS is always hosted. Deeper docs: `docs/ARCHITECTURE.md`, `docs/PRESETS.md`, `docs/RELEASING.md`.

@@ -50,7 +50,7 @@ This is what comes next.
 - [x] Studio feature suite: hiss-killer + gate, mic modeling, exciter, doubler
 - [x] Golden-file audio regression tests (`tests/golden_test.cpp` + `tests/golden/`)
 - [x] User manual ([`docs/MANUAL.md`](MANUAL.md)) + install guide ([`docs/INSTALL.md`](INSTALL.md))
-- [x] CI on GitHub-hosted Linux + Windows + macOS runners
+- [x] CI: self-hosted Linux + Windows for trusted builds, GitHub-hosted for PRs + macOS
 - [x] Tag-triggered release pipeline → native installers attached to a GitHub Release
 - [x] End-user installers for all 3 OSes (standard plugin folders → DAW auto-discovery)
 - [ ] Apple Developer ID signing + notarization wired to live secrets (stubs ready)

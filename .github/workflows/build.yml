@@ -11,9 +11,11 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
-# This workflow runs untrusted PR code, so it must stay on GitHub-hosted
-# runners only (free for public repos). NEVER point it at a self-hosted
-# runner: a fork PR could then execute arbitrary code on that machine.
+# Runner policy: pull_request runs UNTRUSTED fork code, so PR builds always
+# use GitHub-hosted runners (free for public repos) — never self-hosted, or a
+# malicious PR could execute arbitrary code on that machine. Trusted events
+# (push to main, manual dispatch) use the faster self-hosted Linux/Windows
+# runners. macOS is always GitHub-hosted.
 permissions:
   contents: read
 
@@ -27,7 +29,7 @@ jobs:
       matrix:
         include:
           - name: Windows (VST3 / Standalone)
-            runner: windows-latest
+            runner: ${{ github.event_name == 'pull_request' && 'windows-latest' || fromJSON('["self-hosted", "Windows", "X64"]') }}
             os: windows
           - name: macOS (AU / AUv3 / VST3)
             runner: macos-14
@@ -127,10 +129,11 @@ jobs:
             build/Morass_artefacts/Release/Standalone/**
 
   # Linux builds inside a container so the JUCE system deps can be apt-installed
-  # as root and the environment stays reproducible.
+  # as root and the environment stays reproducible — works identically on the
+  # hosted runner (PRs) and the self-hosted runner (push; requires Docker).
   build-linux:
     name: Linux (container, VST3 / Standalone)
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || fromJSON('["self-hosted", "Linux", "X64"]') }}
     container:
       image: ubuntu:24.04
     env:
@@ -138,7 +141,9 @@ jobs:
       # across runs), cutting a clean build down to minutes when warm.
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_MAXSIZE: "3G"
-      BUILD_JOBS: "4"
+      # Conservative parallelism so simultaneous heavy JUCE compiles don't
+      # exhaust RAM on the small self-hosted VM.
+      BUILD_JOBS: "2"
     steps:
       - name: Install build dependencies
         run: |

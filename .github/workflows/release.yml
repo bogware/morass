@@ -10,12 +10,14 @@ on:
         required: true
 
 # Default the token to read-only; only the release job below gets write.
-# Keep every job on GitHub-hosted runners (free for public repos) — see the
-# security note in build.yml.
+# Self-hosted runners are OK here (unlike build.yml): this workflow only
+# triggers on tag pushes / manual dispatch, which require write access to the
+# repo — it never runs untrusted fork code.
 permissions:
   contents: read
 
 jobs:
+  # Windows (self-hosted) + macOS (hosted).
   package:
     name: Package ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
@@ -24,7 +26,7 @@ jobs:
       matrix:
         include:
           - name: Windows
-            runner: windows-latest
+            runner: [ self-hosted, Windows, X64 ]
             os: windows
           - name: macOS
             runner: macos-14
@@ -89,16 +91,17 @@ jobs:
           if-no-files-found: error
           path: dist/**
 
-  # Linux packaging in a container (apt as root — reproducible environment).
+  # Linux packaging in a container (apt as root — no host provisioning needed;
+  # requires Docker on the self-hosted runner).
   package-linux:
     name: Package Linux
-    runs-on: ubuntu-latest
+    runs-on: [ self-hosted, Linux, X64 ]
     container:
       image: ubuntu:24.04
     env:
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_MAXSIZE: "3G"
-      BUILD_JOBS: "4"
+      BUILD_JOBS: "2"
     steps:
       - name: Install build dependencies
         run: |
