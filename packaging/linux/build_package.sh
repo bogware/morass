@@ -8,7 +8,14 @@ set -euo pipefail
 
 PRODUCT="Morass"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-VERSION="$(git -C "$ROOT" describe --tags --always 2>/dev/null | sed 's/^v//' || echo 0.0.0)"
+# Prefer the CI-exported tag version; fall back to git describe, then 0.0.0.
+# (A bare `|| echo 0.0.0` after sed never fires — sed succeeds on empty input.)
+VERSION="${MORASS_VERSION:-}"
+VERSION="${VERSION#v}"
+if [[ -z "${VERSION}" ]]; then
+  VERSION="$(git -C "$ROOT" describe --tags --always 2>/dev/null | sed 's/^v//')"
+  VERSION="${VERSION:-0.0.0}"
+fi
 ART="${ROOT}/build/${PRODUCT}_artefacts/Release"
 DIST="${ROOT}/dist"
 STAGE="$(mktemp -d)/${PRODUCT}-${VERSION}-linux"

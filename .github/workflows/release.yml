@@ -21,6 +21,11 @@ jobs:
   package:
     name: Package ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
+    env:
+      # Tag-derived version (push: the v* tag; dispatch: the typed input). CMake
+      # and the packaging scripts strip the leading "v" — the single source of
+      # truth for the binary version, installer name, and pkg/uninstall metadata.
+      MORASS_VERSION: ${{ github.event.inputs.version || github.ref_name }}
     strategy:
       fail-fast: false
       matrix:
@@ -37,6 +42,14 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      # The Linux leg guards against git "dubious ownership" on self-hosted; the
+      # Windows leg is also self-hosted and needs the same, or git describe fails
+      # and the build falls back to 0.0.0.
+      - name: Mark workspace safe for git (Windows self-hosted)
+        if: matrix.os == 'windows'
+        shell: pwsh
+        run: git config --global --add safe.directory $env:GITHUB_WORKSPACE
 
       - name: Cache JUCE / _deps
         uses: actions/cache@v4
@@ -102,6 +115,7 @@ jobs:
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_MAXSIZE: "3G"
       BUILD_JOBS: "2"
+      MORASS_VERSION: ${{ github.event.inputs.version || github.ref_name }}
     steps:
       - name: Install build dependencies
         run: |

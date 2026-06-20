@@ -14,8 +14,14 @@ $Root      = (Resolve-Path "$PSScriptRoot\..\..").Path
 $Artefacts = Join-Path $Root "build\$Product`_artefacts\Release"
 $Dist      = Join-Path $Root "dist"
 
-try   { $Version = (git describe --tags --always).TrimStart("v") }
-catch { $Version = "0.0.0" }
+# Prefer the CI-exported tag version; fall back to git describe, then 0.0.0.
+$Version = $env:MORASS_VERSION
+if (-not [string]::IsNullOrWhiteSpace($Version)) { $Version = $Version -replace '^v', '' }
+if ([string]::IsNullOrWhiteSpace($Version)) {
+    try   { $Version = (git describe --tags --always).TrimStart("v") }
+    catch { $Version = "0.0.0" }
+}
+if ([string]::IsNullOrWhiteSpace($Version)) { $Version = "0.0.0" }
 
 New-Item -ItemType Directory -Force -Path $Dist | Out-Null
 

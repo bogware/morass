@@ -22,7 +22,16 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Minimum macOS version (x86_64 slice)")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "macOS universal binary (Intel + Apple Silicon)")
 
-project(Morass VERSION 1.0.0 LANGUAGES C CXX)
+# Version is tag-derived for releases: CI exports MORASS_VERSION from the git tag
+# (v1.0.3 -> 1.0.3); local/dev builds fall back to the default below. Keep the
+# default in step with the latest release tag. Must be a clean numeric X.Y.Z.
+if (DEFINED ENV{MORASS_VERSION} AND NOT "$ENV{MORASS_VERSION}" STREQUAL "")
+    string(REGEX REPLACE "^v" "" MORASS_VERSION "$ENV{MORASS_VERSION}")
+else()
+    set(MORASS_VERSION "1.0.3")
+endif()
+
+project(Morass VERSION ${MORASS_VERSION} LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -104,7 +113,7 @@ endif()
 juce_add_plugin(Morass
     PRODUCT_NAME              "Morass"
     COMPANY_NAME              "Morass Audio"
-    COMPANY_WEBSITE           "https://example.com"
+    COMPANY_WEBSITE           "https://github.com/bogware/morass"
     BUNDLE_ID                 "com.morassaudio.morass"
     PLUGIN_MANUFACTURER_CODE  Mrss        # 4 chars, must contain >=1 uppercase
     PLUGIN_CODE               Mora        # 4 chars, unique per plugin

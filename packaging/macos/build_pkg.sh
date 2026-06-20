@@ -15,7 +15,15 @@
 set -euo pipefail
 
 PRODUCT="Morass"
-VERSION="$(git describe --tags --always 2>/dev/null | sed 's/^v//' || echo 0.0.0)"
+# Prefer the CI-exported tag version; fall back to git describe, then 0.0.0.
+# (The `|| echo` idiom is wrong here: sed succeeds on empty input, so a failed
+#  git describe would otherwise yield an EMPTY version, not 0.0.0.)
+VERSION="${MORASS_VERSION:-}"
+VERSION="${VERSION#v}"
+if [[ -z "${VERSION}" ]]; then
+  VERSION="$(git describe --tags --always 2>/dev/null | sed 's/^v//')"
+  VERSION="${VERSION:-0.0.0}"
+fi
 IDENTIFIER="com.morassaudio.morass"
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
