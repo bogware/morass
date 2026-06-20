@@ -37,7 +37,9 @@ public:
         delay.assign ((size_t) numCh, std::vector<float> ((size_t) delayLen, 0.0f));
         writePos = 0;
 
+        fadeLen = juce::jmax (1, (int) (0.005 * sampleRate)); // 5 ms tap crossfade
         setLookaheadMs (lookaheadMs);
+        lookaheadSamples = targetLookaheadSamples;            // snap, no startup fade
         reset();
     }
 
@@ -47,6 +49,7 @@ public:
         for (auto& line : delay)
             std::fill (line.begin(), line.end(), 0.0f);
         writePos = 0;
+        fadePos = 0;
     }
 
     void setThresholdDb (float dB)  { thresholdDb = dB; }
@@ -57,11 +60,12 @@ public:
     void setLookaheadMs (float ms)
     {
         lookaheadMs = ms;
-        lookaheadSamples = juce::jlimit (0, maxLookaheadSamples,
-                                         (int) std::round (ms * 0.001 * sampleRate));
+        targetLookaheadSamples = juce::jlimit (0, maxLookaheadSamples,
+                                               (int) std::round (ms * 0.001 * sampleRate));
     }
 
-    int getLatencySamples() const noexcept { return lookaheadSamples; }
+    // Reports the steady-state target; process() crossfades the delay tap up to it.
+    int getLatencySamples() const noexcept { return targetLookaheadSamples; }
 
     void process (juce::dsp::AudioBlock<float> block)
     {
@@ -75,9 +79,19 @@ public:
         const float slope = 1.0f / ratio - 1.0f; // <= 0
         constexpr float kneeDb = 6.0f;
 
+        // Lookahead changed? Start a short crossfade from the old delay tap to the
+        // new one, so the read position never jumps abruptly (which would click).
+        if (targetLookaheadSamples != lookaheadSamples && fadePos == 0)
+        {
+            fadeFrom = lookaheadSamples;
+            lookaheadSamples = targetLookaheadSamples;
+            fadePos = fadeLen;
+        }
+
         for (int n = 0; n < numSamples; ++n)
         {
-            const int readPos = (writePos + delayLen - lookaheadSamples) % delayLen;
+            const int readPos    = (writePos + delayLen - lookaheadSamples) % delayLen;
+            const int readPosOld = (writePos + delayLen - fadeFrom)         % delayLen;
 
             for (int ch = 0; ch < numChannels; ++ch)
             {
@@ -114,13 +128,22 @@ public:
 
                 const float gain = juce::Decibels::decibelsToGain (e);
 
-                // --- Apply gain to the delayed signal. -----------------------
-                const float delayed = (lookaheadSamples == 0) ? in
-                                                              : delay[(size_t) ch][(size_t) readPos];
+                // --- Apply gain to the (possibly crossfading) delayed signal. -
+                float delayed = (lookaheadSamples == 0) ? in
+                                                        : delay[(size_t) ch][(size_t) readPos];
+                if (fadePos > 0)
+                {
+                    const float delayedOld = (fadeFrom == 0) ? in
+                                                             : delay[(size_t) ch][(size_t) readPosOld];
+                    const float t = 1.0f - (float) fadePos / (float) fadeLen; // 0 -> 1
+                    delayed = delayedOld + (delayed - delayedOld) * t;
+                }
                 delay[(size_t) ch][(size_t) writePos] = in;
                 data[n] = delayed * gain;
             }
 
+            if (fadePos > 0)
+                --fadePos;
             writePos = (writePos + 1) % delayLen;
         }
     }
@@ -135,7 +158,9 @@ private:
     float lookaheadMs = 0.0f;
 
     int maxLookaheadSamples = 0;
-    int lookaheadSamples    = 0;
+    int lookaheadSamples    = 0;    // currently-applied delay tap
+    int targetLookaheadSamples = 0; // requested tap (also the reported latency)
+    int fadeFrom = 0, fadePos = 0, fadeLen = 1; // delay-tap crossfade state
     int delayLen = 1;
     int writePos = 0;
 

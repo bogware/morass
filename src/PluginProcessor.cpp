@@ -60,11 +60,14 @@ void MorassAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock
 
     chain.prepare (spec);
     chain.reset();
+    preparedBlockSize = juce::jmax (1, samplesPerBlock);
 
     // Report latency up front so the host compensates from the first block.
+    // prepareToPlay is not the realtime callback, so setLatencySamples is safe here.
     chain.setSettings (getChainSettings());
-    reportedLatency = chain.getLatencySamples();
-    setLatencySamples (reportedLatency);
+    const int latency = chain.getLatencySamples();
+    desiredLatency.store (latency);
+    setLatencySamples (latency);
 }
 
 morass::ChainSettings MorassAudioProcessor::getChainSettings() const
@@ -154,16 +157,32 @@ void MorassAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
 
     chain.setSettings (getChainSettings());
 
-    // Report latency changes (oversampling / compressor lookahead) to the host.
+    // Latency (oversampling / compressor lookahead) is recomputed here but pushed
+    // to the host asynchronously — setLatencySamples() takes a lock and notifies
+    // listeners, which is forbidden on the audio thread.
     const int latency = chain.getLatencySamples();
-    if (latency != reportedLatency)
+    if (latency != desiredLatency.load (std::memory_order_relaxed))
     {
-        reportedLatency = latency;
-        setLatencySamples (latency);
+        desiredLatency.store (latency, std::memory_order_relaxed);
+        triggerAsyncUpdate();
     }
 
+    // Defend every DSP stage against hosts that exceed the prepared block size by
+    // processing in sub-blocks no larger than what prepareToPlay allocated for.
     juce::dsp::AudioBlock<float> block (buffer);
-    chain.process (block);
+    const int total = (int) block.getNumSamples();
+    for (int offset = 0; offset < total; )
+    {
+        const int n = juce::jmin (preparedBlockSize, total - offset);
+        chain.process (block.getSubBlock ((size_t) offset, (size_t) n));
+        offset += n;
+    }
+}
+
+void MorassAudioProcessor::handleAsyncUpdate()
+{
+    // Message thread: now safe to inform the host of the new latency.
+    setLatencySamples (desiredLatency.load (std::memory_order_relaxed));
 }
 
 juce::AudioProcessorEditor* MorassAudioProcessor::createEditor()

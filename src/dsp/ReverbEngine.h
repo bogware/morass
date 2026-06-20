@@ -74,6 +74,10 @@ public:
             {
                 float fb = o[i] * fbGain;
                 dampState[i] = (1.0f - dampCoeff) * fb + dampCoeff * dampState[i];
+                // Belt-and-suspenders denormal flush for the recursive accumulator,
+                // so a silent tail decays cleanly to zero even without FTZ.
+                if (std::abs (dampState[i]) < 1.0e-25f)
+                    dampState[i] = 0.0f;
                 ring[i][(size_t) pos[i]] = monoIn + dampState[i];
                 pos[i] = (pos[i] + 1) % len[i];
             }
@@ -172,11 +176,9 @@ public:
         const auto numCh = (int) block.getNumChannels();
         const auto numSamples = (int) block.getNumSamples();
 
-        // Safety net for hosts that exceed the prepared block size.
-        if (numSamples > dryBuffer.getNumSamples() || numCh > dryBuffer.getNumChannels())
-            dryBuffer.setSize (juce::jmax (numCh, dryBuffer.getNumChannels()),
-                               juce::jmax (numSamples, dryBuffer.getNumSamples()),
-                               false, false, true);
+        // The processor chunks oversized buffers, so the prepared dry buffer fits.
+        jassert (numSamples <= dryBuffer.getNumSamples()
+                 && numCh <= dryBuffer.getNumChannels());
 
         // Keep the dry signal for the final mix.
         for (int ch = 0; ch < numCh; ++ch)

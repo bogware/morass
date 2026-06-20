@@ -24,6 +24,8 @@ public:
         bufL.assign ((size_t) maxLen, 0.0f);
         bufR.assign ((size_t) maxLen, 0.0f);
         updateRates();
+        amountSmoothed.reset (spec.sampleRate, 0.02);
+        amountSmoothed.setCurrentAndTargetValue (amount);
         reset();
     }
 
@@ -36,11 +38,15 @@ public:
         phaseR = 1.0f;
     }
 
-    void setAmount (float a) { amount = juce::jlimit (0.0f, 1.0f, a); }
+    void setAmount (float a)
+    {
+        amount = juce::jlimit (0.0f, 1.0f, a);
+        amountSmoothed.setTargetValue (amount);
+    }
 
     void process (juce::dsp::AudioBlock<float> block)
     {
-        if (amount <= 0.0f)
+        if (amount <= 0.0f && ! amountSmoothed.isSmoothing())
             return;
 
         const auto numCh = (int) block.getNumChannels();
@@ -55,6 +61,7 @@ public:
 
         for (int n = 0; n < numSamples; ++n)
         {
+            const float amt = amountSmoothed.getNextValue();
             const float inL = L[n];
             const float inR = (R != nullptr) ? R[n] : L[n];
             const float mono = 0.5f * (inL + inR);
@@ -65,9 +72,9 @@ public:
             bufL[(size_t) pos] = mono;
             bufR[(size_t) pos] = mono;
 
-            L[n] = inL + dL * amount;
+            L[n] = inL + dL * amt;
             if (R != nullptr)
-                R[n] = inR + dR * amount;
+                R[n] = inR + dR * amt;
 
             pos = (pos + 1) % maxLen;
             phaseL += incL; if (phaseL > twoPi) phaseL -= twoPi;
@@ -96,6 +103,7 @@ private:
     double sampleRate = 44100.0;
     int maxLen = 1, pos = 0;
     float amount = 0.0f;
+    juce::SmoothedValue<float> amountSmoothed { 0.0f };
     float phaseL = 0.0f, phaseR = 1.0f, incL = 0.0f, incR = 0.0f;
     std::vector<float> bufL, bufR;
 };

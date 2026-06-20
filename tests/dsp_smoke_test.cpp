@@ -169,6 +169,32 @@ int main()
         }
     }
 
+    // --- 2e. Parameter automation stays finite --------------------------------
+    //         The lookahead crossfade and smoothed parallel-mix amounts must not
+    //         click into NaNs or blow up when swept hard every block.
+    {
+        morass::VocalChain chain;
+        chain.prepare (spec);
+
+        juce::AudioBuffer<float> buffer (numChannels, blockSize);
+        for (int block = 0; block < 256; ++block)
+        {
+            morass::ChainSettings s;
+            s.compLookaheadMs = (float) (block % 11);     // 0..10 ms, jumping
+            s.deEssAmount     = (block % 2) ? 1.0f : 0.0f; // hard amount toggles
+            s.excAmount       = (block % 3) ? 1.0f : 0.0f;
+            s.doublerAmount   = (block % 4) ? 1.0f : 0.0f;
+            chain.setSettings (s);
+
+            check (chain.getLatencySamples() >= 0, "negative latency during automation");
+
+            fillNoise (buffer, rng);
+            juce::dsp::AudioBlock<float> b (buffer);
+            chain.process (b);
+            check (bufferIsFinite (buffer), "parameter automation produced non-finite output");
+        }
+    }
+
     // --- 2d. Allocation-free coefficient writer matches JUCE's reference ------
     {
         using C  = juce::dsp::IIR::Coefficients<float>;

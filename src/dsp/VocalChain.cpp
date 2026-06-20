@@ -99,6 +99,13 @@ void VocalChain::reset()
     presenceDetector.reset();
     lowMidDynEnv = presenceDynEnv = 0.0f;
     lowMidDynAppliedGain = presenceDynAppliedGain = 1.0e9f;
+
+    // Clear meter ballistics so a reset can't briefly surface stale levels.
+    ballIn = ballOut = -100.0f;
+    ballGR = 0.0f;
+    inLevelDb.store (-100.0f);
+    outLevelDb.store (-100.0f);
+    grDb.store (0.0f);
 }
 
 int VocalChain::getLatencySamples() const
@@ -196,6 +203,11 @@ void VocalChain::updateFilterCoefficients()
 
 void VocalChain::process (juce::dsp::AudioBlock<float> block)
 {
+    // Flush denormals for the whole chain so feedback paths (reverb tail, envelope
+    // followers) never fall into the ~100x-slower denormal range — and so the DSP
+    // behaves identically whether or not the host/test harness set FTZ itself.
+    juce::ScopedNoDenormals noDenormals;
+
     if (settings.bypass)
     {
         inLevelDb.store (-100.0f);
@@ -311,12 +323,9 @@ float VocalChain::computeDynamicReduction (juce::dsp::StateVariableTPTFilter<flo
     const auto numCh = (int) block.getNumChannels();
     const auto numSamples = (int) block.getNumSamples();
 
-    // Safety net: if a host ever exceeds the prepared block size, grow the
-    // scratch buffer rather than writing out of bounds.
-    if (numSamples > detectScratch.getNumSamples() || numCh > detectScratch.getNumChannels())
-        detectScratch.setSize (juce::jmax (numCh, detectScratch.getNumChannels()),
-                               juce::jmax (numSamples, detectScratch.getNumSamples()),
-                               false, false, true);
+    // The processor chunks oversized buffers, so the prepared scratch always fits.
+    jassert (numSamples <= detectScratch.getNumSamples()
+             && numCh <= detectScratch.getNumChannels());
 
     // Side-chain: band-pass a copy of the signal and measure its level.
     for (int ch = 0; ch < numCh; ++ch)

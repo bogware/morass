@@ -23,36 +23,44 @@ public:
         hp.setType (juce::dsp::StateVariableTPTFilterType::highpass);
         hp.setCutoffFrequency (frequency);
         hp.setResonance (0.7f);
+        amountSmoothed.reset (spec.sampleRate, 0.02);
+        amountSmoothed.setCurrentAndTargetValue (amount);
     }
 
     void reset() { hp.reset(); }
 
     void setFrequency (float hz) { frequency = hz; hp.setCutoffFrequency (hz); }
-    void setAmount (float a)     { amount = juce::jlimit (0.0f, 1.0f, a); }
+    void setAmount (float a)
+    {
+        amount = juce::jlimit (0.0f, 1.0f, a);
+        amountSmoothed.setTargetValue (amount);
+    }
 
     void process (juce::dsp::AudioBlock<float> block)
     {
-        if (amount <= 0.0f)
+        if (amount <= 0.0f && ! amountSmoothed.isSmoothing())
             return;
 
         const auto numCh = (int) block.getNumChannels();
         const auto numSamples = (int) block.getNumSamples();
 
-        for (int ch = 0; ch < numCh; ++ch)
+        for (int n = 0; n < numSamples; ++n)
         {
-            auto* data = block.getChannelPointer ((size_t) ch);
-            for (int n = 0; n < numSamples; ++n)
+            const float amt = amountSmoothed.getNextValue();
+            for (int ch = 0; ch < numCh; ++ch)
             {
+                auto* data = block.getChannelPointer ((size_t) ch);
                 const float x = data[n];
                 const float high = hp.processSample (ch, x);
                 const float harmonics = std::tanh (high * 4.0f);
-                data[n] = x + harmonics * amount * 0.5f;
+                data[n] = x + harmonics * amt * 0.5f;
             }
         }
     }
 
 private:
     juce::dsp::StateVariableTPTFilter<float> hp;
+    juce::SmoothedValue<float> amountSmoothed { 0.0f };
     float frequency = 5000.0f;
     float amount = 0.0f;
 };

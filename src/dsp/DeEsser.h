@@ -27,6 +27,8 @@ public:
         envelope.assign (spec.numChannels, 0.0f);
         channelPtrs.resize (spec.numChannels);
         thresholdSmoothed.reset (sampleRate, 0.02);
+        amountSmoothed.reset (sampleRate, 0.02);
+        amountSmoothed.setCurrentAndTargetValue (amount);
         updateDetectorCoefficients();
     }
 
@@ -45,7 +47,11 @@ public:
     void setThresholdDb (float dB) { thresholdSmoothed.setTargetValue (dB); }
 
     /** @param a 0..1 — how aggressively sibilance above threshold is reduced. */
-    void setAmount (float a) { amount = juce::jlimit (0.0f, 1.0f, a); }
+    void setAmount (float a)
+    {
+        amount = juce::jlimit (0.0f, 1.0f, a);
+        amountSmoothed.setTargetValue (amount);
+    }
 
     void process (juce::dsp::AudioBlock<float> block)
     {
@@ -58,6 +64,7 @@ public:
         for (size_t n = 0; n < numSamples; ++n)
         {
             const float thresholdDb = thresholdSmoothed.getNextValue();
+            const float amt         = amountSmoothed.getNextValue();
 
             for (size_t ch = 0; ch < numChannels; ++ch)
             {
@@ -75,7 +82,7 @@ public:
                 if (levelDb > thresholdDb)
                 {
                     const float overDb     = levelDb - thresholdDb;
-                    const float reductionDb = -overDb * amount;
+                    const float reductionDb = -overDb * amt;
                     gain = juce::Decibels::decibelsToGain (reductionDb);
                 }
 
@@ -101,6 +108,7 @@ private:
 
     juce::dsp::LinkwitzRileyFilter<float> crossover;
     juce::SmoothedValue<float> thresholdSmoothed { -24.0f };
+    juce::SmoothedValue<float> amountSmoothed { 0.5f };
     std::vector<float>  envelope;
     std::vector<float*> channelPtrs;
 };

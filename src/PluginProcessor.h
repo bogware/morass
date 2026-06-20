@@ -4,6 +4,7 @@
 #include "Parameters.h"
 #include "dsp/VocalChain.h"
 #include "presets/PresetManager.h"
+#include <atomic>
 
 /**
     The Morass AudioProcessor.
@@ -12,7 +13,8 @@
     thin: translate parameters into a ChainSettings snapshot each block and drive
     the chain. All actual processing lives in morass::VocalChain.
 */
-class MorassAudioProcessor : public juce::AudioProcessor
+class MorassAudioProcessor : public juce::AudioProcessor,
+                             private juce::AsyncUpdater
 {
 public:
     MorassAudioProcessor();
@@ -61,13 +63,19 @@ public:
 private:
     morass::ChainSettings getChainSettings() const;
 
+    // Latency changes (oversampling / lookahead) are computed on the audio thread
+    // but pushed to the host on the message thread: setLatencySamples() locks and
+    // notifies host listeners, which must never happen on the audio thread.
+    void handleAsyncUpdate() override;
+
     juce::AudioProcessorValueTreeState apvts;
     morass::VocalChain chain;
     morass::PresetManager presetManager;
 
     juce::ValueTree stateA, stateB;
     bool usingB = false;
-    int reportedLatency = 0;
+    std::atomic<int> desiredLatency { 0 };
+    int preparedBlockSize = 512;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MorassAudioProcessor)
 };
