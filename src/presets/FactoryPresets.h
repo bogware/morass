@@ -7,7 +7,7 @@
 namespace morass
 {
 /**
-    The built-in factory preset library (140+ presets).
+    The built-in factory preset library (143 presets across 14 categories).
 
     Each preset is a sparse map of (parameter id -> plain value); any parameter a
     preset doesn't mention is reset to its default before the preset is applied.

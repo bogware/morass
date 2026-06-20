@@ -40,7 +40,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full picture.
 ## Pull requests
 
 - Branch off `main`, keep PRs focused.
-- CI (macOS + Windows build + tests) must pass.
+- CI (macOS + Windows + Linux build, tests, and pluginval) must pass.
 - Don't bump the plugin identity codes in `CMakeLists.txt`
   (`PLUGIN_CODE`, `PLUGIN_MANUFACTURER_CODE`, `BUNDLE_ID`) — see
   [docs/RELEASING.md](docs/RELEASING.md).

@@ -5,6 +5,14 @@ Download the installer for your OS from the project's
 place Morass in the **standard plugin folders your DAW already scans** — there's
 no separate "registration" step; just rescan plugins (or restart your DAW).
 
+> **Two heads-ups before you start:**
+> - **No binaries on the [Releases](../../releases) page yet?** Until the first
+>   release is cut, [build from source](#build-from-source-instead) (bottom of
+>   this page).
+> - These builds are **unsigned/not notarized**, so macOS Gatekeeper and Windows
+>   SmartScreen will warn on first launch. Each OS section below has the one-time
+>   step to allow it. (Code-signing is on the roadmap.)
+
 ---
 
 ## macOS
@@ -16,9 +24,18 @@ no separate "registration" step; just rescan plugins (or restart your DAW).
 3. Launch your DAW. Morass appears under **Morass Audio** (in Logic: *Audio FX →
    Morass Audio → Morass*).
 
-> If the build is unsigned, macOS Gatekeeper may complain. Either right-click →
-> Open the installer, or run:
-> `sudo xattr -dr com.apple.quarantine /Library/Audio/Plug-Ins/Components/Morass.component`
+> **Unsigned build — first launch.** Because these releases aren't notarized,
+> Gatekeeper may say the package "can't be opened" or is from an "unidentified
+> developer". To allow it:
+> 1. **Installer:** right-click the `.pkg` → **Open** → **Open** again. If macOS
+>    still blocks it, go to **System Settings → Privacy & Security** and click
+>    **Open Anyway**, then reopen the package.
+> 2. **If a plugin is still quarantined** after installing, clear the flag on
+>    both bundles:
+>    ```bash
+>    sudo xattr -dr com.apple.quarantine /Library/Audio/Plug-Ins/Components/Morass.component
+>    sudo xattr -dr com.apple.quarantine /Library/Audio/Plug-Ins/VST3/Morass.vst3
+>    ```
 
 **Uninstall:** delete `Morass.component` and `Morass.vst3` from the folders above.
 
@@ -31,6 +48,10 @@ no separate "registration" step; just rescan plugins (or restart your DAW).
    - **VST3** → `C:\Program Files\Common Files\VST3\Morass.vst3`
    - **Standalone** (optional component) → `C:\Program Files\Morass Audio\Morass`
 3. Launch your DAW and rescan plugins. Morass appears under **Morass Audio**.
+
+> **Unsigned build — SmartScreen.** The installer isn't code-signed yet, so
+> Windows may show **"Windows protected your PC"**. Click **More info → Run
+> anyway** to proceed. (Signed builds are on the roadmap.)
 
 If no installer is present, a portable `Morass-<version>-windows.zip` is provided;
 copy `Morass.vst3` into `C:\Program Files\Common Files\VST3`.

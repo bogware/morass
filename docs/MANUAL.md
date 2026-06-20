@@ -117,9 +117,10 @@ harshness only when it actually spikes.
 
 ## 7. Presets
 
-110 factory presets across 12 categories (Pop, Rock, Hip-Hop, R&B/Soul,
+143 factory presets across 14 categories (Pop, Rock, Hip-Hop, R&B/Soul,
 Electronic, Country, Acoustic/Folk, Jazz, Podcast/VO, Lo-Fi/Vintage, Creative FX,
-Utility). Start from one close to your source and tweak.
+Utility, Chart/Trending, Studio/Console). Start from one close to your source and
+tweak.
 
 - **Save** writes a user preset (with optional notes) to your User category.
 - **Export / Import** share `.morass` files (metadata + full state) with others.

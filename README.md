@@ -4,8 +4,9 @@
 
 Morass is an audio effect plugin built on [JUCE](https://juce.com). It wraps a
 tuned chain of vocal-processing stages — high-pass, surgical/musical EQ, compression,
-de-essing, harmonic saturation, and reverb — behind a single set of musical macro
-controls and a growing factory preset library.
+de-essing, harmonic saturation, and reverb — into a single, musically-labelled
+channel strip, with a deep factory preset library that takes a raw take to a
+finished, mix-ready vocal in one click.
 
 | | |
 |---|---|
@@ -25,6 +26,11 @@ it — it drops Morass into the standard plugin folders every DAW scans (no sepa
 registration). macOS: `.pkg`/`.dmg` (AU + VST3). Windows: `.exe` (VST3). Linux:
 `.tar.gz` with `install.sh`. Full walkthrough: [`docs/INSTALL.md`](docs/INSTALL.md).
 User manual: [`docs/MANUAL.md`](docs/MANUAL.md).
+
+> **Heads-up:** these builds are **unsigned**, so macOS Gatekeeper and Windows
+> SmartScreen warn on first launch — [`docs/INSTALL.md`](docs/INSTALL.md) has the
+> one-time "allow it" steps. No binaries on the Releases page yet? Build from
+> source (below) in the meantime.
 
 ---
 
@@ -90,10 +96,15 @@ walkthrough (incl. CI-build path and troubleshooting):
 ### Run the tests
 
 ```bash
-cmake --preset default -DMORASS_BUILD_TESTS=ON
-cmake --build --preset default --target MorassTests
+# Tests are ON by default — configure, build, then run all three suites.
+cmake --preset default
+cmake --build --preset default
 ctest --preset default --output-on-failure
 ```
+
+The suites: `MorassTests` (DSP smoke + parameter-automation safety),
+`MorassPresetTests` (validates every factory preset against the parameter layout),
+and `MorassGoldenTests` (golden-file audio regression).
 
 ---
 
@@ -101,8 +112,8 @@ ctest --preset default --output-on-failure
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| [`.github/workflows/build.yml`](.github/workflows/build.yml) | push / PR | Build + test on macOS and Windows, upload raw plugin artifacts |
-| [`.github/workflows/release.yml`](.github/workflows/release.yml) | tag `v*` | Build, package installers (`.pkg`/`.dmg`, `.exe`/`.zip`), attach to a GitHub Release |
+| [`.github/workflows/build.yml`](.github/workflows/build.yml) | push / PR | Build + test on **macOS, Windows and Linux**; validate with pluginval (strictness 10) on all three and `auval` (incl. x86_64 via Rosetta) on macOS; enforce universal macOS binaries; upload plugin artifacts |
+| [`.github/workflows/release.yml`](.github/workflows/release.yml) | tag `v*` | Build, package installers (`.pkg`/`.dmg`, `.exe`/`.zip`, `.tar.gz`), attach to a GitHub Release |
 
 Code-signing and notarization are wired in as **opt-in stubs** — drop your Apple
 Developer ID / Windows cert into the documented repo secrets to activate them. See
@@ -136,9 +147,10 @@ Developer ID / Windows cert into the documented repo secrets to activate them. S
 
 ## Roadmap
 
-The genesis commit ships a complete, working v0.1 chain. See
-[`docs/ROADMAP.md`](docs/ROADMAP.md) for what's next (expanded preset library,
-metering, mid/side, oversampling, A/B compare, etc.).
+Morass is at **v1.0.x** — a complete, shipping vocal chain with metering, A/B
+compare, oversampling, Mid/Side, dynamic EQ, mic modeling, and a 140-plus preset
+library. See [`docs/ROADMAP.md`](docs/ROADMAP.md) for the development history and
+what's next (code-signing/notarization, sidechain ducking, theme switch).
 
 ---
 

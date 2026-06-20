@@ -10,10 +10,11 @@ list of `morass::Preset` — a name, **category**, tags, author, notes, plus a *
 map of `(parameter id → value)`. Any parameter a preset doesn't list is reset to
 its default before the preset is applied, so you only declare what you change.
 
-The library ships **110 presets across 12 categories** (Pop, Rock, Hip-Hop,
+The library ships **143 presets across 14 categories** (Pop, Rock, Hip-Hop,
 R&B / Soul, Electronic, Country, Acoustic / Folk, Jazz, Podcast / VO,
-Lo-Fi / Vintage, Creative FX, Utility). The category drives the in-app browser,
-which groups presets into sub-menus. Every preset is validated by
+Lo-Fi / Vintage, Creative FX, Utility, Chart / Trending, Studio / Console). The
+category drives the in-app browser, which groups presets into sub-menus. Every
+preset is validated by
 [`tests/preset_test.cpp`](../tests/preset_test.cpp) — it fails the build if any
 preset references an unknown parameter or an out-of-range value.
 
@@ -69,5 +70,5 @@ the menu. User presets persist across sessions and DAWs.
 
 ## Roadmap
 
-A categorized/tagged preset browser and a 100+ preset library are planned — see
-[`ROADMAP.md`](ROADMAP.md).
+The categorized/tagged preset browser and the 140-plus preset library have
+shipped. See [`ROADMAP.md`](ROADMAP.md) for what's next.

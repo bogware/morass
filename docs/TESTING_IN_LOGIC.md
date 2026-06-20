@@ -19,7 +19,7 @@ to try Morass in Logic. You have two paths:
 ### One command
 
 ```bash
-git clone <your-repo-url> morass && cd morass
+git clone https://github.com/bogware/morass.git morass && cd morass
 bash scripts/build_and_install_macos.sh
 ```
 

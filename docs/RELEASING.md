@@ -6,10 +6,12 @@ triggered by pushing a `v*` tag.
 ## Cutting a release
 
 ```bash
-# Bump the version in CMakeLists.txt (project(... VERSION x.y.z))
-git commit -am "Release v0.1.0"
-git tag v0.1.0
-git push origin main --tags
+# The release version is derived from the tag itself — CI exports MORASS_VERSION,
+# so a v1.0.3 tag produces 1.0.3 in the binary, installer name, and pkg metadata.
+# Keep the fallback default in CMakeLists.txt (project(... VERSION x.y.z)) roughly
+# in sync for local/dev builds, then tag and push the tag:
+git tag v1.0.3
+git push origin v1.0.3
 ```
 
 The workflow then:
@@ -93,8 +95,9 @@ them makes hosts treat the plugin as a different product and drops saved setting
 
 ## Validation
 
-Before publishing, it's worth running Steinberg/JUCE's `pluginval` against the
-built artifacts (planned for CI in v1.0):
+CI already runs `pluginval` at **strictness level 10** against the built VST3 on
+macOS, Windows and Linux, plus `auval` on macOS (including the x86_64 slice under
+Rosetta). To reproduce a check locally:
 
 ```bash
 pluginval --strictness-level 10 --validate path/to/Morass.vst3
