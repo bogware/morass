@@ -7,6 +7,11 @@ de-essing, air, saturation, doubling and reverb — with a deep preset library.
 - **Formats:** AU, AUv3, VST3, Standalone (macOS); VST3, Standalone (Windows/Linux)
 - **Manufacturer:** Morass Audio · **Plugin/mfr codes:** `Mora` / `Mrss`
 
+<img src="assets/ui-input-clean.png" alt="The Morass interface — Input / Clean tab" width="680">
+
+> **New here?** The [README](../README.md#-quick-start-60-seconds) has a 60-second quick start.
+> This manual is the full reference for every control.
+
 ---
 
 ## 1. Installing
