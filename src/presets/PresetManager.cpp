@@ -1,8 +1,45 @@
 #include "presets/PresetManager.h"
 #include "presets/FactoryPresets.h"
+#include <algorithm>
 
 namespace morass
 {
+std::unique_ptr<juce::XmlElement> PresetManager::parsePresetXmlSafely (const juce::String& xmlText)
+{
+    // Preset documents are a few KB; anything large is malformed or hostile.
+    constexpr int maxChars = 1 << 20; // ~1 MB of text
+    if (xmlText.isEmpty() || xmlText.length() > maxChars)
+        return {};
+
+    // Reject DTDs / entity declarations outright. A legitimate .morass never needs
+    // them, and they enable XML external-entity (XXE) local-file reads and
+    // entity-expansion ("billion laughs") denial-of-service. Parsing the String
+    // (rather than the File) also denies the parser a FileInputSource, so even a
+    // slipped-through external SYSTEM entity cannot read a local file.
+    if (xmlText.containsIgnoreCase ("<!DOCTYPE") || xmlText.containsIgnoreCase ("<!ENTITY"))
+        return {};
+
+    // Bound the element count (hence nesting depth) so a deeply-nested document
+    // cannot overflow the parser's native recursion. Real presets have < 100 tags.
+    const auto raw = xmlText.toStdString();
+    if (std::count (raw.begin(), raw.end(), '<') > 5000)
+        return {};
+
+    return juce::XmlDocument::parse (xmlText);
+}
+
+namespace
+{
+    // Size-guarded load + defensive parse for a preset file on disk.
+    std::unique_ptr<juce::XmlElement> parsePresetFile (const juce::File& file)
+    {
+        const auto size = file.getSize();
+        if (size <= 0 || size > (1 << 20))
+            return {};
+        return PresetManager::parsePresetXmlSafely (file.loadFileAsString());
+    }
+}
+
 PresetManager::PresetManager (juce::AudioProcessor& processor,
                               juce::AudioProcessorValueTreeState& state)
     : audioProcessor (processor), apvts (state)
@@ -102,7 +139,7 @@ Preset PresetManager::getPresetInfo (int index) const
         p.name = f.getFileNameWithoutExtension();
         p.category = "User";
         p.author = "User";
-        if (auto xml = juce::XmlDocument::parse (f))
+        if (auto xml = parsePresetFile (f))
         {
             if (xml->hasTagName (rootTag))
             {
@@ -243,7 +280,7 @@ bool PresetManager::deleteUserPreset (const juce::String& name)
 
 bool PresetManager::applyStateFromFile (const juce::File& file, Preset& metadataOut)
 {
-    auto xml = juce::XmlDocument::parse (file);
+    auto xml = parsePresetFile (file);
     if (xml == nullptr)
         return false;
 

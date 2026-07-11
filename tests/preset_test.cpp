@@ -153,6 +153,33 @@ int main()
         check (pm.getAllPresetNames().indexOf (tempName) < 0, "deleted preset still listed");
     }
 
+    // --- 6. Hostile preset XML is rejected (XXE / entity-expansion / nesting) --
+    {
+        // A valid preset document still parses.
+        check (morass::PresetManager::parsePresetXmlSafely (
+                   "<MorassPreset version=\"1\" name=\"ok\"><PARAMETERS/></MorassPreset>") != nullptr,
+               "sanitizer rejected a valid preset");
+
+        // DTD + external SYSTEM entity (XXE local-file read) is rejected.
+        check (morass::PresetManager::parsePresetXmlSafely (
+                   "<?xml version=\"1.0\"?><!DOCTYPE r [<!ENTITY x SYSTEM \"file:///etc/passwd\">]>"
+                   "<MorassPreset name=\"&x;\"><PARAMETERS/></MorassPreset>") == nullptr,
+               "sanitizer accepted a DOCTYPE / external-entity document");
+
+        // Internal entity-expansion ("billion laughs") is rejected.
+        check (morass::PresetManager::parsePresetXmlSafely (
+                   "<!DOCTYPE lol [<!ENTITY a \"aa\"><!ENTITY b \"&a;&a;\">]>"
+                   "<MorassPreset>&b;</MorassPreset>") == nullptr,
+               "sanitizer accepted an entity-expansion document");
+
+        // Pathologically deep nesting is rejected (would overflow native recursion).
+        juce::String deep;
+        for (int i = 0; i < 6000; ++i)
+            deep += "<a>";
+        check (morass::PresetManager::parsePresetXmlSafely (deep) == nullptr,
+               "sanitizer accepted a deeply-nested document");
+    }
+
     if (failures == 0)
         std::cout << "All Morass preset tests passed ("
                   << pm.getNumFactoryPresets() << " factory presets).\n";

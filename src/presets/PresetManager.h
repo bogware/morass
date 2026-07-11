@@ -83,6 +83,13 @@ public:
 
     static juce::File getUserPresetDirectory();
 
+    /** Defensively parse preset XML text. Rejects DTDs / entity declarations —
+        which enable XML external-entity (XXE) local-file reads and entity-expansion
+        ("billion laughs") denial-of-service — and implausibly large or deeply-nested
+        documents. Returns nullptr on rejection or parse failure. Public + static so
+        it can be unit-tested directly. */
+    static std::unique_ptr<juce::XmlElement> parsePresetXmlSafely (const juce::String& xmlText);
+
     /** Re-scan the user preset directory from disk. Call after external changes;
         save/delete/import refresh automatically. */
     void refreshUserPresets();
