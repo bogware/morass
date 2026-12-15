@@ -253,6 +253,41 @@ int main()
         check (identical, "bypass altered the signal");
     }
 
+    // --- Tilt: + lifts the highs against the lows about 1 kHz, - lowers them -------
+    {
+        // The level of a sine at freq after the chain with only the tilt changed (compressor, saturation and reverb
+        // out of the way), in dB.
+        auto levelThrough = [&] (float freq, float tiltDb)
+        {
+            morass::VocalChain chain;
+            chain.prepare (spec);
+            morass::ChainSettings s;
+            s.hpFreq = 20.0f; s.compThreshDb = 0.0f; s.compRatio = 1.0f; s.satMix = 0.0f; s.reverbMix = 0.0f;
+            s.deEssAmount = 0.0f; s.tiltDb = tiltDb;
+            chain.setSettings (s);
+            juce::AudioBuffer<float> buffer (numChannels, blockSize);
+            double phase = 0.0, sum = 0.0; int count = 0;
+            for (int block = 0; block < 80; ++block)
+            {
+                for (int n = 0; n < blockSize; ++n, phase += freq / sampleRate)
+                    for (int ch = 0; ch < numChannels; ++ch)
+                        buffer.setSample (ch, n, 0.1f * (float) std::sin (juce::MathConstants<double>::twoPi * phase));
+                juce::dsp::AudioBlock<float> b (buffer);
+                chain.process (b);
+                if (block >= 40)
+                    for (int n = 0; n < blockSize; ++n) { sum += buffer.getSample (0, n) * buffer.getSample (0, n); ++count; }
+            }
+            return 10.0 * std::log10 (sum / count + 1e-20);
+        };
+        const double flatLow = levelThrough (150.0f, 0.0f), flatHigh = levelThrough (8000.0f, 0.0f);
+        const double upLow = levelThrough (150.0f, 12.0f), upHigh = levelThrough (8000.0f, 12.0f);
+        const double downHigh = levelThrough (8000.0f, -12.0f);
+        const double lift = (upHigh - upLow) - (flatHigh - flatLow);
+        check (lift > 9.0 && lift < 13.0, "tilt +12 should lift 8 kHz against 150 Hz by about 12 dB, got " + juce::String (lift, 1));
+        check (downHigh < flatHigh - 4.0, "tilt -12 should lower 8 kHz");
+        check (std::abs (levelThrough (1000.0f, 12.0f) - levelThrough (1000.0f, 0.0f)) < 1.5, "tilt should leave 1 kHz about where it was");
+    }
+
     if (failures == 0)
         std::cout << "All Morass DSP smoke tests passed.\n";
 

@@ -32,6 +32,8 @@ void VocalChain::prepare (const juce::dsp::ProcessSpec& spec)
     outputGain.prepare (spec);
 
     highpass.prepare (spec);
+    tiltLow.prepare (spec);
+    tiltHigh.prepare (spec);
     lowShelf.prepare (spec);
     lowMid.prepare (spec);
     presence.prepare (spec);
@@ -79,6 +81,8 @@ void VocalChain::reset()
     makeupGain.reset();
     outputGain.reset();
     highpass.reset();
+    tiltLow.reset();
+    tiltHigh.reset();
     lowShelf.reset();
     lowMid.reset();
     presence.reset();
@@ -135,7 +139,8 @@ void VocalChain::setSettings (const ChainSettings& newSettings)
         || newSettings.presenceQ    != settings.presenceQ
         || newSettings.presenceDyn  != settings.presenceDyn
         || newSettings.airFreq      != settings.airFreq
-        || newSettings.airGainDb    != settings.airGainDb;
+        || newSettings.airGainDb    != settings.airGainDb
+        || newSettings.tiltDb       != settings.tiltDb;
 
     settings = newSettings;
 
@@ -194,6 +199,9 @@ void VocalChain::updateFilterCoefficients()
                                                            settings.presenceQ, toGain (settings.presenceGainDb)));
     dsp::assignBiquad (air.state, AC::makeHighShelf (sampleRate, settings.airFreq,
                                                      0.707f, toGain (settings.airGainDb)));
+    // A gentle (Q 0.5) shelf pair about 1 kHz, each side taking half the tilt, so the pivot itself stays put.
+    dsp::assignBiquad (tiltLow.state,  AC::makeLowShelf  (sampleRate, 1000.0, 0.5f, toGain (-0.5f * settings.tiltDb)));
+    dsp::assignBiquad (tiltHigh.state, AC::makeHighShelf (sampleRate, 1000.0, 0.5f, toGain ( 0.5f * settings.tiltDb)));
 
     filtersDirty = false;
 
@@ -268,6 +276,20 @@ void VocalChain::process (juce::dsp::AudioBlock<float> block)
         }
     }
 
+    if (settings.tiltDb != 0.0f)
+    {
+        // Start the shelves clean when the tilt comes back from 0, so audio they last saw long ago can't ring out.
+        if (! tiltActive)
+        {
+            tiltLow.reset();
+            tiltHigh.reset();
+            tiltActive = true;
+        }
+        tiltLow.process (context);
+        tiltHigh.process (context);
+    }
+    else
+        tiltActive = false;
     lowShelf.process (context);
     lowMid.process (context);
     presence.process (context);

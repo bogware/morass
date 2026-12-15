@@ -33,6 +33,7 @@ struct ChainSettings
     float lowMidFreq   = 300.0f,  lowMidGainDb   = 0.0f, lowMidQ   = 0.9f;
     float presenceFreq = 4000.0f, presenceGainDb = 0.0f, presenceQ = 0.7f;
     float airFreq      = 10000.0f, airGainDb     = 0.0f;
+    float tiltDb       = 0.0f;   // highs against lows about 1 kHz, half each side
 
     float compThreshDb  = -18.0f;
     float compRatio     = 3.0f;
@@ -125,6 +126,7 @@ private:
     juce::uint32 maxBlock = 512;
     juce::uint32 numChannels = 2;
     bool   filtersDirty = true;
+    bool   tiltActive = false;
 
     ChainSettings settings;
 
@@ -132,7 +134,7 @@ private:
     dsp::NoiseGate noiseGate;
     dsp::HissKiller hissKiller;
     dsp::MicProfile micProfile;
-    StereoFilter highpass, lowShelf, lowMid, presence, air;
+    StereoFilter highpass, tiltLow, tiltHigh, lowShelf, lowMid, presence, air;
     dsp::VocalCompressor compressor;
     dsp::DeEsser deEsser;
     dsp::Exciter exciter;

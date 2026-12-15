@@ -74,7 +74,7 @@ in → Input Gain → Noise Gate → Hiss-Killer → High-Pass → Mic Profile
 |---------|-------|
 | **Input** | Input Gain, HP Freq |
 | **Clean Up** | Mic Amount, Gate Thr, Gate Range, Hiss Freq, Hiss Thr, Hiss Amount |
-| **EQ** | Low (freq/gain), Mud (freq/gain/Q + Dyn thr/range), Presence (freq/gain/Q + Dyn thr/range), Air (freq/gain) |
+| **EQ** | Tilt (± dB about 1 kHz, before the bands), Low (freq/gain), Mud (freq/gain/Q + Dyn thr/range), Presence (freq/gain/Q + Dyn thr/range), Air (freq/gain) |
 | **Compressor** | Threshold, Ratio, Attack, Release, Makeup, Lookahead |
 | **De-Esser** | Freq, Threshold, Amount |
 | **Saturation** | Drive, Mix |

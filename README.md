@@ -39,6 +39,7 @@ runs on macOS (Intel + Apple Silicon), Windows and Linux.
   de-esser → air exciter → saturation → doubler → reverb → output trim.
 - **Mic modeling** — make an SM7B sound like a U87 (10 modeled mics).
 - **Dynamic EQ** on the mud and presence bells — tame boxiness/harshness only when it spikes.
+- **Tilt** — one knob that brightens a dark take (or warms a thin one) around 1 kHz, before the bands.
 - **Mid/Side** processing for EQ, compression and de-essing.
 - **Oversampled saturation** (2×/4×) with reported latency, and a **lookahead** compressor.
 - **Three reverbs** — Room, Plate, and a feedback-delay-network Hall — with pre-delay.
@@ -152,7 +153,7 @@ presets are just stored snapshots of these parameters.
 ```
  in ─▶ Input Gain ─▶ Gate ─▶ Hiss-Killer ─▶ High-Pass ─▶ Mic Profile
      ─▶ ┌───────────────── EQ ─────────────────┐ ─▶ Compressor ─▶ De-Esser
-        │ Low Shelf · Mud Bell · Presence Bell │      (lookahead)
+        │ Tilt · Low Shelf · Mud · Presence    │      (lookahead)
         │ · Air Shelf  (Mud/Presence dynamic)  │
         └──────────────────────────────────────┘
      ─▶ Air Exciter ─▶ Saturation ─▶ Doubler ─▶ Reverb ─▶ Output Gain ─▶ out
@@ -172,6 +173,9 @@ Full design notes: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 - **Gentle polish.** For an already-good take: high-pass ~70 Hz, +1.5 dB presence, +2 dB air,
   a 2:1 compressor around −16 dB, a touch of de-ess, 8–10% reverb. (Start from the *Gentle
   Polish* preset.)
+- **Dark home take.** A dynamic mic in a treated room can sit 15 dB or more down at 4–10 kHz.
+  Turn **Tilt** up 6–10 dB first, then add presence and air to taste, rather than maxing
+  the bells; nudge **Low Gain** back up if the voice gets thin.
 - **Kill mud without dulling.** Cut a few dB around 250–350 Hz with the **Mud** bell, or turn
   on **Mud Dyn** so the cut only engages when the low-mids actually build up.
 - **Tame harshness.** Turn on **Pres Dyn** and set the presence bell to cut; it only ducks on

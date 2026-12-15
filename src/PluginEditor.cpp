@@ -19,7 +19,7 @@ namespace
                             { morass::id::hissFreq }, { morass::id::hissThresh }, { morass::id::hissAmount } } },
         } },
         { "EQ", {
-            { "EQ", { { morass::id::lowShelfFreq }, { morass::id::lowShelfGain },
+            { "EQ", { { morass::id::tilt }, { morass::id::lowShelfFreq }, { morass::id::lowShelfGain },
                       { morass::id::lowMidFreq }, { morass::id::lowMidGain }, { morass::id::lowMidQ },
                       { morass::id::lowMidDynThresh }, { morass::id::lowMidDynRange },
                       { morass::id::presenceFreq }, { morass::id::presenceGain }, { morass::id::presenceQ },
@@ -56,6 +56,7 @@ namespace
             { morass::id::presenceQ,    "Bandwidth of the presence bell." },
             { morass::id::airFreq,      "Frequency of the air shelf (high-end sheen)." },
             { morass::id::airGain,      "Add 'air' and sparkle up top, or tame harshness with a cut." },
+            { morass::id::tilt,         "Tilt the whole voice about 1 kHz: up to brighten a dark take, down to warm a thin one." },
             { morass::id::compThresh,   "Level above which the compressor starts working." },
             { morass::id::compRatio,    "How hard the compressor clamps signal above threshold." },
             { morass::id::compAttack,   "How quickly the compressor reacts to transients." },

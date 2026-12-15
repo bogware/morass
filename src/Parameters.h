@@ -31,6 +31,7 @@ namespace morass::id
     inline constexpr auto presenceQ    = "presenceQ";
     inline constexpr auto airFreq      = "airFreq";
     inline constexpr auto airGain      = "airGain";
+    inline constexpr auto tilt         = "tilt";
 
     // Compressor
     inline constexpr auto compThresh  = "compThresh";
@@ -142,6 +143,8 @@ namespace morass
 
         addFloat (id::airFreq, "Air Freq", NormalisableRange<float> (6000.0f, 16000.0f, 1.0f, 0.6f), 10000.0f, hz);
         addFloat (id::airGain, "Air Gain", NormalisableRange<float> (-6.0f, 12.0f, 0.1f), 0.0f, dB);
+        // Tilts the whole voice about 1 kHz: + brightens a dark take, - darkens a thin one. 0 leaves it alone.
+        addFloat (id::tilt, "Tilt", NormalisableRange<float> (-12.0f, 12.0f, 0.1f), 0.0f, dB);
 
         // ---- Dynamic EQ (per-bell) ------------------------------------------
         layout.add (std::make_unique<AudioParameterBool> (ParameterID { id::lowMidDynOn, 1 }, "Mud Dyn", false));

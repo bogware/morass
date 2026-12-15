@@ -38,7 +38,7 @@ public:
         for (auto* id : { morass::id::hpFreq, morass::id::lowShelfFreq, morass::id::lowShelfGain,
                           morass::id::lowMidFreq, morass::id::lowMidGain, morass::id::lowMidQ,
                           morass::id::presenceFreq, morass::id::presenceGain, morass::id::presenceQ,
-                          morass::id::airFreq, morass::id::airGain })
+                          morass::id::airFreq, morass::id::airGain, morass::id::tilt })
             sum += getVal (id);
 
         if (sum != lastParamSum)
@@ -67,6 +67,8 @@ public:
         auto lm = C::makePeakFilter (sr, getVal (morass::id::lowMidFreq),   getVal (morass::id::lowMidQ),   gainFactor (getVal (morass::id::lowMidGain)));
         auto pr = C::makePeakFilter (sr, getVal (morass::id::presenceFreq), getVal (morass::id::presenceQ), gainFactor (getVal (morass::id::presenceGain)));
         auto ai = C::makeHighShelf (sr, getVal (morass::id::airFreq), 0.707f, gainFactor (getVal (morass::id::airGain)));
+        auto tl = C::makeLowShelf  (sr, 1000.0, 0.5f, gainFactor (-0.5f * getVal (morass::id::tilt)));
+        auto th = C::makeHighShelf (sr, 1000.0, 0.5f, gainFactor ( 0.5f * getVal (morass::id::tilt)));
 
         // --- Trace the combined response. -----------------------------------
         juce::Path curve;
@@ -79,7 +81,9 @@ public:
                              * ls->getMagnitudeForFrequency (f, sr)
                              * lm->getMagnitudeForFrequency (f, sr)
                              * pr->getMagnitudeForFrequency (f, sr)
-                             * ai->getMagnitudeForFrequency (f, sr);
+                             * ai->getMagnitudeForFrequency (f, sr)
+                             * tl->getMagnitudeForFrequency (f, sr)
+                             * th->getMagnitudeForFrequency (f, sr);
             const float y = gainToY (juce::jlimit (-maxGain, maxGain,
                                                    (float) juce::Decibels::gainToDecibels (mag)));
             if (x == x0) curve.startNewSubPath ((float) x, y);

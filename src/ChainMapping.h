@@ -32,6 +32,7 @@ inline ChainSettings chainSettingsFrom (const juce::AudioProcessorValueTreeState
     s.presenceQ      = raw (id::presenceQ);
     s.airFreq        = raw (id::airFreq);
     s.airGainDb      = raw (id::airGain);
+    s.tiltDb         = raw (id::tilt);
 
     s.compThreshDb    = raw (id::compThresh);
     s.compRatio       = raw (id::compRatio);
