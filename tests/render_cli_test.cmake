@@ -1,0 +1,48 @@
+# Checks morass-render: the lists are JSON with every parameter and preset, a
+# render through a preset writes a file and reports levels, and bad input fails
+# with the exit codes scripts rely on (1 for a bad value, 2 for bad usage).
+
+function(run expect_code)
+    execute_process(COMMAND ${RENDER} ${ARGN} RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
+    if (NOT code EQUAL expect_code)
+        message(FATAL_ERROR "morass-render ${ARGN}: exit ${code}, expected ${expect_code}\n${out}\n${err}")
+    endif()
+    set(LAST_OUT "${out}" PARENT_SCOPE)
+endfunction()
+
+run(0 --list-params)
+string(JSON n LENGTH "${LAST_OUT}")
+if (n LESS 50)
+    message(FATAL_ERROR "expected 50+ parameters, got ${n}")
+endif()
+string(FIND "${LAST_OUT}" "\"compThresh\"" at)
+if (at LESS 0)
+    message(FATAL_ERROR "compThresh missing from --list-params")
+endif()
+
+run(0 --list-presets)
+string(JSON n LENGTH "${LAST_OUT}")
+if (n LESS 100)
+    message(FATAL_ERROR "expected 100+ presets, got ${n}")
+endif()
+
+file(MAKE_DIRECTORY ${OUT})
+run(0 --in @tone --out ${OUT}/polish.wav --preset "Gentle Polish" --set reverbMix=12 --set reverbAlgo=Plate --tail 0.5)
+if (NOT EXISTS ${OUT}/polish.wav)
+    message(FATAL_ERROR "no file written")
+endif()
+string(JSON peak GET "${LAST_OUT}" output peakDb)
+if (peak LESS -60 OR peak GREATER 0.5)
+    message(FATAL_ERROR "output peak ${peak} dB is not a sensible level")
+endif()
+string(JSON secs GET "${LAST_OUT}" seconds)
+if (NOT secs EQUAL 2.5)
+    message(FATAL_ERROR "expected 2.5 s out (2 s in + 0.5 s tail), got ${secs}")
+endif()
+
+run(1 --in @tone --out ${OUT}/x.wav --preset "No Such Preset")
+run(1 --in @tone --out ${OUT}/x.wav --set compThresh=10)
+run(1 --in @tone --out ${OUT}/x.wav --set nope=1)
+run(1 --in @tone --out ${OUT}/x.wav --set reverbAlgo=Cathedral)
+run(2 --in @tone)
+run(2 --bogus)

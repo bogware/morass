@@ -160,6 +160,26 @@ target_link_libraries(Morass
 # ccache caching the LTO bytecode objects; the optimization gain here is marginal.
 
 # ----------------------------------------------------------------------------
+#  morass-render: the vocal chain without a host. Lists the parameters and
+#  presets as JSON and renders a file through a preset, for people and agents
+#  checking a sound before it goes on a track.
+# ----------------------------------------------------------------------------
+option(MORASS_BUILD_TOOLS "Build the morass-render CLI" ON)
+if (MORASS_BUILD_TOOLS)
+    add_executable(morass-render tools/render/morass_render.cpp)
+    target_link_libraries(morass-render
+        PRIVATE
+            MorassDSP
+            MorassPresets
+            juce::juce_audio_formats
+            juce::juce_recommended_config_flags
+            juce::juce_recommended_warning_flags)
+    if (MSVC)
+        target_compile_options(morass-render PRIVATE /wd4244)
+    endif()
+endif()
+
+# ----------------------------------------------------------------------------
 #  Tests
 # ----------------------------------------------------------------------------
 if (MORASS_BUILD_TESTS)
@@ -189,4 +209,11 @@ if (MORASS_BUILD_TESTS)
             juce::juce_recommended_config_flags
             juce::juce_recommended_warning_flags)
     add_test(NAME MorassGoldenTests COMMAND MorassGoldenTests)
+
+    if (TARGET morass-render)
+        add_test(NAME MorassRenderCliTests
+                 COMMAND ${CMAKE_COMMAND} -DRENDER=$<TARGET_FILE:morass-render>
+                         -DOUT=${CMAKE_CURRENT_BINARY_DIR}/render-cli-test
+                         -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/render_cli_test.cmake)
+    endif()
 endif()

@@ -1,14 +1,6 @@
 #include "PluginProcessor.h"
+#include "ChainMapping.h"
 #include "PluginEditor.h"
-
-namespace
-{
-    // Convenience: read a raw parameter value.
-    inline float raw (const juce::AudioProcessorValueTreeState& s, const char* id)
-    {
-        return s.getRawParameterValue (id)->load();
-    }
-}
 
 MorassAudioProcessor::MorassAudioProcessor()
     : AudioProcessor (BusesProperties()
@@ -72,76 +64,7 @@ void MorassAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock
 
 morass::ChainSettings MorassAudioProcessor::getChainSettings() const
 {
-    using namespace morass;
-    ChainSettings s;
-
-    s.inputGainDb  = raw (apvts, id::inputGain);
-    s.outputGainDb = raw (apvts, id::outputGain);
-    s.bypass       = raw (apvts, id::bypass) > 0.5f;
-
-    s.hpFreq = raw (apvts, id::hpFreq);
-
-    s.lowShelfFreq   = raw (apvts, id::lowShelfFreq);
-    s.lowShelfGainDb = raw (apvts, id::lowShelfGain);
-    s.lowMidFreq     = raw (apvts, id::lowMidFreq);
-    s.lowMidGainDb   = raw (apvts, id::lowMidGain);
-    s.lowMidQ        = raw (apvts, id::lowMidQ);
-    s.presenceFreq   = raw (apvts, id::presenceFreq);
-    s.presenceGainDb = raw (apvts, id::presenceGain);
-    s.presenceQ      = raw (apvts, id::presenceQ);
-    s.airFreq        = raw (apvts, id::airFreq);
-    s.airGainDb      = raw (apvts, id::airGain);
-
-    s.compThreshDb    = raw (apvts, id::compThresh);
-    s.compRatio       = raw (apvts, id::compRatio);
-    s.compAttackMs    = raw (apvts, id::compAttack);
-    s.compReleaseMs   = raw (apvts, id::compRelease);
-    s.compMakeupDb    = raw (apvts, id::compMakeup);
-    s.compLookaheadMs = raw (apvts, id::compLookahead);
-
-    s.deEssFreq     = raw (apvts, id::deEssFreq);
-    s.deEssThreshDb = raw (apvts, id::deEssThresh);
-    s.deEssAmount   = raw (apvts, id::deEssAmount) * 0.01f;
-
-    s.satDrive = raw (apvts, id::satDrive) * 0.01f;
-    s.satMix   = raw (apvts, id::satMix)   * 0.01f;
-
-    s.reverbMix        = raw (apvts, id::reverbMix)     * 0.01f;
-    s.reverbSize       = raw (apvts, id::reverbSize)    * 0.01f;
-    s.reverbDamping    = raw (apvts, id::reverbDamping) * 0.01f;
-    s.reverbWidth      = raw (apvts, id::reverbWidth)   * 0.01f;
-    s.reverbPredelayMs = raw (apvts, id::reverbPredelay);
-    s.reverbAlgo       = (int) raw (apvts, id::reverbAlgo);
-
-    s.osQuality = (int) raw (apvts, id::osQuality);
-    s.midSide   = raw (apvts, id::procMode) > 0.5f;
-
-    s.lowMidDyn          = raw (apvts, id::lowMidDynOn) > 0.5f;
-    s.lowMidDynThreshDb  = raw (apvts, id::lowMidDynThresh);
-    s.lowMidDynRangeDb   = raw (apvts, id::lowMidDynRange);
-    s.presenceDyn         = raw (apvts, id::presenceDynOn) > 0.5f;
-    s.presenceDynThreshDb = raw (apvts, id::presenceDynThresh);
-    s.presenceDynRangeDb  = raw (apvts, id::presenceDynRange);
-
-    s.gateOn       = raw (apvts, id::gateOn) > 0.5f;
-    s.gateThreshDb = raw (apvts, id::gateThresh);
-    s.gateRangeDb  = raw (apvts, id::gateRange);
-
-    s.hissOn       = raw (apvts, id::hissOn) > 0.5f;
-    s.hissFreq     = raw (apvts, id::hissFreq);
-    s.hissThreshDb = raw (apvts, id::hissThresh);
-    s.hissAmount   = raw (apvts, id::hissAmount) * 0.01f;
-
-    s.micSource = (int) raw (apvts, id::micSource);
-    s.micTarget = (int) raw (apvts, id::micTarget);
-    s.micAmount = raw (apvts, id::micAmount) * 0.01f;
-
-    s.excFreq   = raw (apvts, id::excFreq);
-    s.excAmount = raw (apvts, id::excAmount) * 0.01f;
-
-    s.doublerAmount = raw (apvts, id::doublerAmount) * 0.01f;
-
-    return s;
+    return morass::chainSettingsFrom (apvts);
 }
 
 void MorassAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
