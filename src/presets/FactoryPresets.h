@@ -7,7 +7,7 @@
 namespace morass
 {
 /**
-    The built-in factory preset library (143 presets across 14 categories).
+    The built-in factory preset library (145 presets across 14 categories).
 
     Each preset is a sparse map of (parameter id -> plain value); any parameter a
     preset doesn't mention is reset to its default before the preset is applied.
@@ -705,6 +705,71 @@ inline std::vector<Preset> getFactoryPresets()
          "Intimate acoustic-trend vocal, lightly polished.",
          { { hpFreq, 80 }, { presenceGain, 2 }, { airGain, 3 }, { compThresh, -16 },
            { compRatio, 2.5f }, { compMakeup, 3 }, { reverbMix, 14 }, { reverbAlgo, 0 } });
+
+    add ("Radio Rap Lead", "Chart / Trending", { "rap", "radio", "warm", "dense" },
+         "Warm, close and even without being squeezed: a ride and a gentle opto hold it, an echo that ducks gives it depth.",
+         { { hpFreq, 70 }, { rideAmount, 80 }, { rideLevel, -22 }, { lowShelfFreq, 150 }, { lowShelfGain, 2 },
+           { lowMidFreq, 420 }, { lowMidGain, -2 }, { presenceFreq, 3400 }, { presenceQ, 0.5f }, { presenceGain, 1.5f },
+           { airFreq, 10000 }, { airGain, 3 }, { smoothAmount, 60 }, { compType, 1 }, { compThresh, -17 },
+           { compRatio, 3.5f }, { compAttack, 12 }, { compRelease, 90 }, { compMakeup, 4 }, { peakAmount, 45 },
+           { deEssFreq, 6000 }, { deEssThresh, -34 }, { deEssAmount, 65 }, { satType, 1 }, { satDrive, 25 },
+           { satMix, 35 }, { osQuality, 2 }, { reverbAlgo, 1 }, { reverbMix, 6 }, { reverbSize, 35 },
+           { reverbDamping, 60 }, { reverbPredelay, 40 }, { echoMix, 9 }, { echoTime, 300 }, { echoFeedback, 15 } });
+    add ("Radio Sung Lead", "Chart / Trending", { "pop", "radio", "smooth", "open" },
+         "The same easy hold with a slower grip, more air and a longer plate for held notes.",
+         { { hpFreq, 80 }, { rideAmount, 65 }, { rideLevel, -22 }, { lowShelfFreq, 180 }, { lowShelfGain, 1 },
+           { lowMidFreq, 380 }, { lowMidGain, -2 }, { presenceFreq, 3400 }, { presenceQ, 0.5f }, { presenceGain, 1.5f },
+           { airFreq, 11000 }, { airGain, 4 }, { smoothAmount, 65 }, { compType, 1 }, { compThresh, -16 },
+           { compRatio, 3 }, { compAttack, 18 }, { compRelease, 160 }, { compMakeup, 3 }, { peakAmount, 35 },
+           { deEssFreq, 6500 }, { deEssThresh, -34 }, { deEssAmount, 65 }, { satType, 1 }, { satDrive, 20 },
+           { satMix, 30 }, { osQuality, 2 }, { reverbAlgo, 1 }, { reverbMix, 13 }, { reverbSize, 55 },
+           { reverbDamping, 50 }, { reverbPredelay, 35 }, { echoMix, 8 }, { echoTime, 380 }, { echoFeedback, 20 } });
+
+    // --- Golden age: rap records of the early and middle nineties. ---------------
+    // Set by the figures engineers give in print: a gentle leveller taking 3 to 6 dB, a quick stage only about
+    // 2 dB off the peaks, consonants left alone, next to no reverb. The two leads differ only in tone.
+    add ("Golden Age Rap", "Golden Age", { "rap", "90s", "boom-bap", "dry", "lead" },
+         "The lead: close, dry and natural. The words keep their punch; only the level is held.",
+         { { hpFreq, 75 }, { rideAmount, 80 }, { rideLevel, -22 }, { lowShelfFreq, 170 }, { lowShelfGain, 1.5f },
+           { lowMidFreq, 400 }, { lowMidGain, -1.5f }, { presenceFreq, 3000 }, { presenceQ, 0.5f }, { presenceGain, 1 },
+           { airFreq, 9000 }, { airGain, 2.5f }, { smoothAmount, 55 }, { compType, 1 }, { compThresh, -14 },
+           { compRatio, 3.5f }, { compAttack, 15 }, { compRelease, 90 }, { compMakeup, 3 }, { peakAmount, 35 },
+           { deEssFreq, 6500 }, { deEssThresh, -33 }, { deEssAmount, 55 }, { satType, 1 }, { satDrive, 18 },
+           { satMix, 25 }, { osQuality, 2 }, { reverbAlgo, 0 }, { reverbMix, 3 }, { reverbSize, 20 },
+           { reverbDamping, 65 }, { reverbPredelay, 10 } });
+    add ("Golden Age Rap (Nasal Voice)", "Golden Age", { "rap", "90s", "boom-bap", "dry", "lead", "nasal" },
+         "The same lead for a voice that honks: one trim about 1 kHz, more weight below, and Smooth on guard.",
+         { { hpFreq, 70 }, { rideAmount, 80 }, { rideLevel, -22 }, { lowShelfFreq, 230 }, { lowShelfGain, 2.5f },
+           { lowMidFreq, 1000 }, { lowMidQ, 0.7f }, { lowMidGain, -3.5f }, { presenceFreq, 3000 }, { presenceQ, 0.5f },
+           { presenceGain, 0 }, { airFreq, 9000 }, { airGain, 2.5f }, { smoothAmount, 65 }, { compType, 1 },
+           { compThresh, -14 }, { compRatio, 3.5f }, { compAttack, 15 }, { compRelease, 90 }, { compMakeup, 3 },
+           { peakAmount, 35 }, { deEssFreq, 6500 }, { deEssThresh, -33 }, { deEssAmount, 55 }, { satType, 1 },
+           { satDrive, 18 }, { satMix, 25 }, { osQuality, 2 }, { reverbAlgo, 0 }, { reverbMix, 3 }, { reverbSize, 20 },
+           { reverbDamping, 65 }, { reverbPredelay, 10 } });
+    add ("Golden Age Gritty", "Golden Age", { "rap", "90s", "boom-bap", "gritty", "tape" },
+         "The same lead off a hot tape: less top, more middle, some dirt left in.",
+         { { hpFreq, 85 }, { rideAmount, 75 }, { rideLevel, -22 }, { lowShelfFreq, 180 }, { lowShelfGain, 1 },
+           { lowMidFreq, 400 }, { lowMidGain, -1 }, { presenceFreq, 2600 }, { presenceQ, 0.5f }, { presenceGain, 1.5f },
+           { airFreq, 9000 }, { airGain, -1.5f }, { smoothAmount, 45 }, { compType, 1 }, { compThresh, -16 },
+           { compRatio, 4 }, { compAttack, 12 }, { compRelease, 80 }, { compMakeup, 4 }, { peakAmount, 45 },
+           { deEssFreq, 6000 }, { deEssThresh, -33 }, { deEssAmount, 50 }, { satType, 1 }, { satDrive, 50 },
+           { satMix, 55 }, { osQuality, 2 }, { reverbAlgo, 0 }, { reverbMix, 3 }, { reverbSize, 20 },
+           { reverbDamping, 75 }, { reverbPredelay, 10 } });
+    add ("Golden Age Hook", "Golden Age", { "rap", "90s", "hook", "chant", "gang" },
+         "For chants and choruses: the lead's sound a step back, with a short room round it.",
+         { { hpFreq, 95 }, { rideAmount, 85 }, { rideLevel, -22 }, { lowMidFreq, 400 }, { lowMidGain, -2 },
+           { presenceFreq, 3000 }, { presenceQ, 0.5f }, { presenceGain, 1 }, { airFreq, 9000 }, { airGain, 2 },
+           { smoothAmount, 60 }, { compType, 1 }, { compThresh, -16 }, { compRatio, 4 }, { compAttack, 12 },
+           { compRelease, 100 }, { compMakeup, 4 }, { peakAmount, 45 }, { deEssFreq, 6000 }, { deEssThresh, -34 },
+           { deEssAmount, 65 }, { satType, 1 }, { satDrive, 22 }, { satMix, 30 }, { osQuality, 2 },
+           { reverbAlgo, 0 }, { reverbMix, 9 }, { reverbSize, 32 }, { reverbDamping, 55 }, { reverbPredelay, 15 } });
+    add ("Golden Age Double", "Golden Age", { "rap", "90s", "double", "adlib" },
+         "For a second take tucked under the lead: thin, dark and barely compressed, so its accents poke through.",
+         { { hpFreq, 170 }, { rideAmount, 60 }, { rideLevel, -22 }, { lowMidFreq, 420 }, { lowMidGain, -2.5f },
+           { presenceFreq, 2800 }, { presenceQ, 0.6f }, { presenceGain, -1 }, { airFreq, 9000 }, { airGain, -1 },
+           { smoothAmount, 65 }, { compRatio, 1 }, { peakAmount, 30 }, { deEssFreq, 5500 }, { deEssThresh, -38 },
+           { deEssAmount, 85 }, { satType, 1 }, { satDrive, 15 }, { satMix, 20 }, { osQuality, 2 },
+           { reverbAlgo, 0 }, { reverbMix, 5 }, { reverbSize, 25 }, { reverbDamping, 60 }, { reverbPredelay, 10 } });
 
     return p;
 }

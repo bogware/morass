@@ -34,6 +34,25 @@ First public release — a hardening and accuracy pass ahead of open-sourcing.
 - `COMPANY_WEBSITE` now points at the repository instead of `example.com`.
 
 ### Added
+- **Ride** (`rideAmount`, `rideLevel`): a slow hand on the fader before the EQ and
+  the compressor. It evens out loud and quiet phrases over about half a second, holds
+  still in the gaps, and leaves the compressor only syllables to deal with.
+- **Opto** (`compType`): a second compressor character, with a wide knee, a detector
+  that weighs level over 10 ms, and a two-stage release. *Fast* is the one from before.
+- **Golden Age presets**, a new category for the rap records of the early and middle
+  nineties: *Golden Age Rap*, *Golden Age Rap (Nasal Voice)*, *Golden Age Gritty*,
+  *Golden Age Hook* and *Golden Age Double*. They take 3 to 6 dB off gently and about
+  2 dB off the peaks, and are next to dry.
+- **Smooth** (`smoothAmount`): turns nasal and harsh build-ups between 700 Hz and
+  6 kHz down, only while they stand over the voice's own body.
+- **Peak Catch** (`peakAmount`): catches loud syllables behind the compressor and
+  rounds the few-sample spikes no compressor can reach, for a dense, even level.
+- **Warm saturation** (`satType`): keeps quiet sound at its level, adds even
+  harmonics and leaves S sounds clean. *Classic* is the curve from before.
+- **Echo** (`echoMix`, `echoTime`, `echoFeedback`): dark, wide and ducked under
+  the voice.
+- Presets *Radio Rap Lead* and *Radio Sung Lead*, on the same light hold.
+  Every new control starts at rest, so existing presets and sessions sound as they did.
 - `SECURITY.md`, `CODE_OF_CONDUCT.md`, this changelog, issue/PR templates, and
   unsigned-install instructions (macOS Gatekeeper / Windows SmartScreen).
 - Parameter-automation smoke-test coverage.

@@ -47,6 +47,10 @@ void VocalChain::prepare (const juce::dsp::ProcessSpec& spec)
     exciter.prepare (spec);
     saturator.prepare (spec);
     doubler.prepare (spec);
+    rider.prepare (spec);
+    smoother.prepare (spec);
+    peakCatcher.prepare (spec);
+    echo.prepare (spec);
     reverb.prepare (spec);
 
     using OS = juce::dsp::Oversampling<float>;
@@ -95,6 +99,10 @@ void VocalChain::reset()
     exciter.reset();
     saturator.reset();
     doubler.reset();
+    rider.reset();
+    smoother.reset();
+    peakCatcher.reset();
+    echo.reset();
     reverb.reset();
 
     if (oversampler2x) oversampler2x->reset();
@@ -178,6 +186,14 @@ void VocalChain::setSettings (const ChainSettings& newSettings)
 
     doubler.setAmount (settings.doublerAmount);
 
+    rider.setAmount (settings.rideAmount);
+    rider.setLevelDb (settings.rideLevelDb);
+    compressor.setOpto (settings.compOpto);
+    smoother.setAmount (settings.smoothAmount);
+    peakCatcher.setAmount (settings.peakAmount);
+    saturator.setWarm (settings.satType == 1);
+    echo.setParameters (settings.echoMix, settings.echoTimeMs, settings.echoFeedback);
+
     reverb.setParameters (settings.reverbMix, settings.reverbSize, settings.reverbDamping,
                           settings.reverbWidth, settings.reverbPredelayMs, settings.reverbAlgo);
 }
@@ -238,6 +254,9 @@ void VocalChain::process (juce::dsp::AudioBlock<float> block)
 
     highpass.process (context);
 
+    // The fader is ridden before anything reacts to level, so every stage after it meets the voice where it was set up.
+    rider.process (block);
+
     // Mic modeling (corrective EQ) before the creative EQ shaping.
     micProfile.process (block);
 
@@ -295,8 +314,11 @@ void VocalChain::process (juce::dsp::AudioBlock<float> block)
     presence.process (context);
     air.process (context);
 
+    smoother.process (block);
+
     const float preCompPeak = blockPeak (block);
     compressor.process (block);
+    peakCatcher.process (block);
     const float postCompPeak = blockPeak (block);
 
     makeupGain.process (context);
@@ -309,6 +331,7 @@ void VocalChain::process (juce::dsp::AudioBlock<float> block)
     exciter.process (block);
     processSaturation (block);
     doubler.process (block);
+    echo.process (block);
 
     reverb.process (block);
 
@@ -384,18 +407,21 @@ void VocalChain::processSaturation (juce::dsp::AudioBlock<float> block)
         case 1:
         {
             auto up = oversampler2x->processSamplesUp (block);
-            saturator.process (up);
+            peakCatcher.round (up);
+            saturator.process (up, 2);
             oversampler2x->processSamplesDown (block);
             break;
         }
         case 2:
         {
             auto up = oversampler4x->processSamplesUp (block);
-            saturator.process (up);
+            peakCatcher.round (up);
+            saturator.process (up, 4);
             oversampler4x->processSamplesDown (block);
             break;
         }
         default:
+            peakCatcher.round (block);
             saturator.process (block);
             break;
     }

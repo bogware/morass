@@ -288,6 +288,161 @@ int main()
         check (std::abs (levelThrough (1000.0f, 12.0f) - levelThrough (1000.0f, 0.0f)) < 1.5, "tilt should leave 1 kHz about where it was");
     }
 
+    // --- Smooth, Peak Catch, Warm and Echo ----------------------------------------
+    {
+        const auto twoPi = juce::MathConstants<double>::twoPi;
+        // Everything else out of the way, so only the stage under test can change the sound.
+        auto flat = []
+        {
+            morass::ChainSettings s;
+            s.hpFreq = 20.0f; s.compThreshDb = 0.0f; s.compRatio = 1.0f; s.satMix = 0.0f; s.reverbMix = 0.0f;
+            s.deEssAmount = 0.0f; s.osQuality = 0;
+            return s;
+        };
+        // Runs a mono source through the chain for a while and returns the left output of the last half.
+        auto run = [&] (const morass::ChainSettings& s, auto&& source, int blocks)
+        {
+            morass::VocalChain chain;
+            chain.prepare (spec);
+            chain.setSettings (s);
+            juce::AudioBuffer<float> buffer (numChannels, blockSize);
+            std::vector<float> out;
+            for (int block = 0, t = 0; block < blocks; ++block)
+            {
+                for (int n = 0; n < blockSize; ++n, ++t)
+                    for (int ch = 0; ch < numChannels; ++ch)
+                        buffer.setSample (ch, n, source (t));
+                juce::dsp::AudioBlock<float> b (buffer);
+                chain.process (b);
+                if (block >= blocks / 2)
+                    out.insert (out.end(), buffer.getReadPointer (0), buffer.getReadPointer (0) + blockSize);
+            }
+            return out;
+        };
+        auto levelAt = [&] (const std::vector<float>& x, double freq)
+        {
+            double re = 0.0, im = 0.0;
+            for (size_t n = 0; n < x.size(); ++n)
+            {
+                const double w = 0.5 - 0.5 * std::cos (twoPi * (double) n / (double) x.size());
+                re += w * x[n] * std::cos (twoPi * freq * (double) n / sampleRate);
+                im += w * x[n] * std::sin (twoPi * freq * (double) n / sampleRate);
+            }
+            return 20.0 * std::log10 (4.0 * std::sqrt (re * re + im * im) / (double) x.size() + 1e-12);
+        };
+        auto tone = [&] (double f, double gain, int t) { return gain * std::sin (twoPi * f * t / sampleRate); };
+
+        // Smooth: a glaring 3 kHz comes down, at any level; an even voice and the body underneath stay put.
+        for (double gain : { 0.02, 0.4 })
+        {
+            auto harsh = [&] (int t) { return (float) (tone (400, 0.5 * gain, t) + tone (3030, 0.5 * gain, t)); };
+            auto even  = [&] (int t) { return (float) (tone (400, 0.5 * gain, t) + tone (3030, 0.06 * gain, t)); };
+            auto s = flat(); auto on = s; on.smoothAmount = 1.0f;
+            const auto a = run (s, harsh, 160), b = run (on, harsh, 160), c = run (s, even, 160), d = run (on, even, 160);
+            check (levelAt (a, 3030) - levelAt (b, 3030) > 3.0, "smooth should turn a glaring 3 kHz down, level " + juce::String (gain));
+            check (std::abs (levelAt (a, 400) - levelAt (b, 400)) < 0.5, "smooth should leave the body of the voice alone");
+            check (std::abs (levelAt (c, 3030) - levelAt (d, 3030)) < 0.2, "smooth should leave an even voice alone");
+        }
+
+        // Ride: a quiet phrase and a loud one end near the same level, and room noise in a gap isn't drawn up.
+        {
+            auto s = flat(); auto on = s; on.rideAmount = 1.0f; on.rideLevelDb = -22.0f;
+            const double quietIn = 0.03, loudIn = 0.4;
+            auto quiet = [&] (int t) { return (float) tone (400, quietIn, t); };
+            auto loud  = [&] (int t) { return (float) tone (400, loudIn, t); };
+            const double before = 20.0 * std::log10 (loudIn / quietIn);
+            const double after = levelAt (run (on, loud, 600), 400) - levelAt (run (on, quiet, 600), 400);
+            check (after < before - 12.0, "ride should bring a loud and a quiet phrase together, got " + juce::String (after, 1));
+            check (std::abs (levelAt (run (s, quiet, 120), 400) - 20.0 * std::log10 (quietIn)) < 0.2, "ride at 0 should change nothing");
+
+            const int half = 300 * blockSize;
+            auto thenRoom = [&] (int t) { return (float) tone (400, t < half ? quietIn : 0.0003, t); };
+            const double gap = levelAt (run (on, thenRoom, 600), 400) - 20.0 * std::log10 (0.0003);
+            check (gap < 9.5, "ride should hold still in a gap, not chase the room, got " + juce::String (gap, 1));
+        }
+
+        // Opto: holds a loud voice, leaves a quiet one alone, and lets go in two stages.
+        {
+            auto s = flat(); s.compThreshDb = -14.0f; s.compRatio = 4.0f; s.compAttackMs = 10.0f; s.compReleaseMs = 90.0f; s.compOpto = true;
+            auto loud  = [&] (int t) { return (float) tone (400, 0.5, t); };
+            auto quiet = [&] (int t) { return (float) tone (400, 0.02, t); };
+            const double held = 20.0 * std::log10 (0.5) - levelAt (run (s, loud, 200), 400);
+            check (held > 6.0 && held < 13.0, "opto should hold a steady loud voice, got " + juce::String (held, 1));
+            check (std::abs (levelAt (run (s, quiet, 200), 400) - 20.0 * std::log10 (0.02)) < 0.3, "opto should leave a quiet voice alone");
+
+            // run() keeps the second half: the loud part stops where that starts.
+            const int blocks = 400, stop = (blocks / 2) * blockSize;
+            auto falls = [&] (int t) { return (float) tone (400, t < stop ? 0.5 : 0.02, t); };
+            const auto out = run (s, falls, blocks);
+            auto downAt = [&] (double ms)
+            {
+                const auto from = (size_t) (ms * 0.001 * sampleRate);
+                const std::vector<float> piece (out.begin() + (long) from, out.begin() + (long) (from + (size_t) (0.05 * sampleRate)));
+                return 20.0 * std::log10 (0.02) - levelAt (piece, 400);
+            };
+            const double soon = downAt (250.0), later = downAt (1500.0);
+            check (soon < 0.6 * held && soon > 1.0 && later < 0.5,
+                   "opto should let go of half quickly and the rest slowly, got " + juce::String (soon, 1) + " then " + juce::String (later, 1));
+        }
+
+        // Peak Catch: narrow spikes are rounded and the voice under them keeps its level, whatever the gain.
+        for (double gain : { 0.03, 0.3 })
+        {
+            const int period = (int) (sampleRate / 100.0);
+            auto spiky = [&] (int t) { return (float) (tone (300, gain, t) + (t % period < 6 ? 6.0 * gain : 0.0)); };
+            auto s = flat(); auto on = s; on.peakAmount = 1.0f;
+            const auto a = run (s, spiky, 200), b = run (on, spiky, 200);
+            auto peak = [] (const std::vector<float>& x) { float p = 0; for (float v : x) p = std::max (p, std::abs (v)); return (double) p; };
+            const double peakDown = 20.0 * std::log10 (peak (a) / peak (b)), bodyDown = levelAt (a, 300) - levelAt (b, 300);
+            check (peakDown > 4.0 && bodyDown < peakDown - 3.0,
+                   "peak catch should bring spikes down more than the voice, got " + juce::String (peakDown, 1) + " and " + juce::String (bodyDown, 1));
+        }
+
+        // Warm: quiet sound keeps its level (Classic lifts it), even harmonics appear, S sounds stay clean.
+        {
+            auto s = flat(); s.satMix = 1.0f; s.satDrive = 0.5f; auto warm = s; warm.satType = 1;
+            auto quiet = [&] (int t) { return (float) tone (400, 0.01, t); };
+            auto loud  = [&] (int t) { return (float) tone (400, 0.5, t); };
+            const double in = 20.0 * std::log10 (0.01);
+            check (std::abs (levelAt (run (warm, quiet, 120), 400) - in) < 0.5, "warm saturation should leave quiet sound at its level");
+            check (levelAt (run (s, quiet, 120), 400) - in > 12.0, "classic saturation should sound as it always has");
+            const auto w = run (warm, loud, 120);
+            check (levelAt (w, 800) > levelAt (w, 400) - 45.0, "warm saturation should add the octave above");
+            double dc = 0.0; for (float v : w) dc += v;
+            check (std::abs (dc / (double) w.size()) < 2.0e-3, "warm saturation should leave no offset");
+        }
+
+        // Echo: nothing until its time has passed, then a repeat, and it dies away.
+        {
+            morass::VocalChain chain;
+            chain.prepare (spec);
+            auto s = flat(); s.echoMix = 1.0f; s.echoTimeMs = 100.0f; s.echoFeedback = 0.3f;
+            chain.setSettings (s);
+            chain.reset();
+            std::vector<double> energy;
+            juce::AudioBuffer<float> buffer (numChannels, blockSize);
+            for (int block = 0, t = 0; block < (int) (3.0 * sampleRate / blockSize); ++block)
+            {
+                double e = 0.0;
+                for (int n = 0; n < blockSize; ++n, ++t)
+                    for (int ch = 0; ch < numChannels; ++ch)
+                        buffer.setSample (ch, n, t < (int) (0.02 * sampleRate) ? (float) tone (1000, 0.5, t) : 0.0f);
+                juce::dsp::AudioBlock<float> b (buffer);
+                chain.process (b);
+                for (int n = 0; n < blockSize; ++n) e += buffer.getSample (0, n) * buffer.getSample (0, n);
+                energy.push_back (e);
+            }
+            auto between = [&] (double a, double b)
+            {
+                double e = 0.0;
+                for (size_t i = (size_t) (a * sampleRate / blockSize); i < (size_t) (b * sampleRate / blockSize); ++i) e += energy[i];
+                return e;
+            };
+            check (between (0.04, 0.085) < 1.0e-3 * between (0.095, 0.14), "echo should wait for its time, then repeat");
+            check (between (2.5, 2.9) < 1.0e-6, "echo should die away");
+        }
+    }
+
     if (failures == 0)
         std::cout << "All Morass DSP smoke tests passed.\n";
 

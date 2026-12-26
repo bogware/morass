@@ -9,6 +9,10 @@
 #include "dsp/MicProfile.h"
 #include "dsp/Exciter.h"
 #include "dsp/Doubler.h"
+#include "dsp/Rider.h"
+#include "dsp/Smoother.h"
+#include "dsp/PeakCatcher.h"
+#include "dsp/Echo.h"
 #include <atomic>
 #include <memory>
 
@@ -76,13 +80,22 @@ struct ChainSettings
 
     float excFreq = 5000.0f, excAmount = 0.0f;  // amount 0..1
     float doublerAmount = 0.0f;                 // 0..1
+
+    // Studio voice: no honk or glare, a dense level, warmth that doesn't flatten, depth that keeps clear of the words.
+    float rideAmount    = 0.0f;                 // 0..1
+    float rideLevelDb   = -22.0f;
+    bool  compOpto      = false;
+    float smoothAmount  = 0.0f;                 // 0..1
+    float peakAmount    = 0.0f;                 // 0..1
+    int   satType       = 0;                    // 0 Classic, 1 Warm
+    float echoMix = 0.0f, echoTimeMs = 300.0f, echoFeedback = 0.2f;  // mix and feedback 0..1
 };
 
 /**
     The full vocal-processing chain:
 
-        Input Gain → High-Pass → EQ (4 bands) → Compressor → De-Esser
-                   → Saturation → Reverb → Output Gain
+        Input Gain → High-Pass → Ride → EQ (4 bands) → Smooth → Compressor (Fast or Opto)
+                   → Peak Catch → De-Esser → Saturation → Doubler → Echo → Reverb → Output Gain
 */
 class VocalChain
 {
@@ -140,6 +153,10 @@ private:
     dsp::Exciter exciter;
     dsp::Saturator saturator;
     dsp::Doubler doubler;
+    dsp::Rider rider;
+    dsp::Smoother smoother;
+    dsp::PeakCatcher peakCatcher;
+    dsp::Echo echo;
     dsp::ReverbEngine reverb;
 
     // Oversampling for the saturation stage.

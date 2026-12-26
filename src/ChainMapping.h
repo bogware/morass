@@ -83,6 +83,16 @@ inline ChainSettings chainSettingsFrom (const juce::AudioProcessorValueTreeState
 
     s.doublerAmount = raw (id::doublerAmount) * 0.01f;
 
+    s.rideAmount    = raw (id::rideAmount) * 0.01f;
+    s.rideLevelDb   = raw (id::rideLevel);
+    s.compOpto      = raw (id::compType) > 0.5f;
+    s.smoothAmount  = raw (id::smoothAmount) * 0.01f;
+    s.peakAmount    = raw (id::peakAmount) * 0.01f;
+    s.satType       = (int) raw (id::satType);
+    s.echoMix       = raw (id::echoMix) * 0.01f;
+    s.echoTimeMs    = raw (id::echoTime);
+    s.echoFeedback  = raw (id::echoFeedback) * 0.01f;
+
     return s;
 }
 }

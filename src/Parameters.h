@@ -85,6 +85,17 @@ namespace morass::id
     inline constexpr auto excAmount  = "excAmount";
     inline constexpr auto doublerAmount = "doublerAmount";
 
+    // Studio voice
+    inline constexpr auto rideAmount    = "rideAmount";
+    inline constexpr auto rideLevel     = "rideLevel";
+    inline constexpr auto compType      = "compType";
+    inline constexpr auto smoothAmount  = "smoothAmount";
+    inline constexpr auto peakAmount    = "peakAmount";
+    inline constexpr auto satType       = "satType";
+    inline constexpr auto echoMix       = "echoMix";
+    inline constexpr auto echoTime      = "echoTime";
+    inline constexpr auto echoFeedback  = "echoFeedback";
+
     // Mic catalogue names — MUST stay in sync with morass::dsp::getMicModels()
     // (kept here as a plain list so Parameters.h has no DSP dependency).
     inline const juce::StringArray& micNames()
@@ -202,6 +213,19 @@ namespace morass
         addFloat (id::excFreq,   "Air Exciter Freq",  NormalisableRange<float> (2000.0f, 12000.0f, 1.0f, 0.5f), 5000.0f, hz);
         addFloat (id::excAmount, "Air Exciter",       NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, pct);
         addFloat (id::doublerAmount, "Doubler",       NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, pct);
+
+        // ---- Studio voice: every one starts at rest, so older sessions and presets sound as they did ----
+        addFloat (id::rideAmount,    "Ride",       NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, pct);
+        addFloat (id::rideLevel,     "Ride Level", NormalisableRange<float> (-36.0f, -10.0f, 0.1f), -22.0f, dB);
+        layout.add (std::make_unique<AudioParameterChoice> (
+            ParameterID { id::compType, 1 }, "Comp Type", StringArray { "Fast", "Opto" }, 0));
+        addFloat (id::smoothAmount,  "Smooth",  NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, pct);
+        addFloat (id::peakAmount,    "Peak Catch", NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, pct);
+        layout.add (std::make_unique<AudioParameterChoice> (
+            ParameterID { id::satType, 1 }, "Sat Type", StringArray { "Classic", "Warm" }, 0));
+        addFloat (id::echoMix,      "Echo Mix",      NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, pct);
+        addFloat (id::echoTime,     "Echo Time",     NormalisableRange<float> (40.0f, 800.0f, 1.0f, 0.6f), 300.0f, ms);
+        addFloat (id::echoFeedback, "Echo Feedback", NormalisableRange<float> (0.0f, 70.0f, 0.1f), 20.0f, pct);
 
         // ---- Global / quality ------------------------------------------------
         layout.add (std::make_unique<AudioParameterChoice> (

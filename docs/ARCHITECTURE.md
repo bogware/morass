@@ -49,12 +49,16 @@ parameters and translates them into a settings snapshot. This means:
 | Hiss-killer | `morass::dsp::HissKiller` — high-frequency downward expander (LR split) |
 | High-pass | `juce::dsp::IIR` (12 dB/oct) |
 | Mic profile | `morass::dsp::MicProfile` — applies (target mic − source mic) response, scaled by amount |
+| Ride | `morass::dsp::Rider` — slow gain towards a set speaking level (350 ms average of 200 Hz–4 kHz, at most +9/−15 dB), frozen in the gaps |
 | EQ: low shelf, mud bell, presence bell, air shelf | `juce::dsp::IIR` peak/shelf; the two bells are optionally **dynamic** (side-chain band-pass detector modulates their gain) |
-| Compressor | `morass::dsp::VocalCompressor` — feed-forward, **lookahead** + **program-dependent release** + soft knee, per-channel detection; makeup gain after |
+| Smooth | `morass::dsp::Smoother` — seven bands from 720 Hz to 6.2 kHz, each held to a line measured on a finished lead vocal, relative to the voice's own 180 Hz–1 kHz body; cuts by parallel band-pass, so it is transparent at rest |
+| Compressor | `morass::dsp::VocalCompressor` — feed-forward, **lookahead** + **program-dependent release** + soft knee, per-channel detection; or **Opto**: 10 ms weighed level, 12 dB knee, two-stage release; makeup gain after |
+| Peak catch | `morass::dsp::PeakCatcher` — fast gain stage after the compressor, then rounding of spikes only a few samples wide, inside the saturation's oversampling; both relative to the voice's running level |
 | De-esser | `morass::dsp::DeEsser` — Linkwitz-Riley split-band sibilance control |
 | Exciter | `morass::dsp::Exciter` — high-passed `tanh` harmonics for air/sheen |
-| Saturation | `morass::dsp::Saturator` — `tanh` soft-clip with parallel mix, optionally **oversampled** (2×/4×, `juce::dsp::Oversampling`) |
+| Saturation | `morass::dsp::Saturator` — `tanh` soft-clip with parallel mix (**Classic**), or level-true, biased and kept out of the top octaves (**Warm**), optionally **oversampled** (2×/4×, `juce::dsp::Oversampling`) |
 | Doubler | `morass::dsp::Doubler` — LFO-modulated dual short-delay stereo widener |
+| Echo | `morass::dsp::Echo` — dark, crossed stereo repeats, ducked by the voice |
 | Reverb | `morass::dsp::ReverbEngine` — selectable Room/Plate (Freeverb voicings) or **Hall** (`FdnReverb`, 4-line feedback delay network), with pre-delay |
 | Output gain | `juce::dsp::Gain` |
 

@@ -18,6 +18,12 @@ namespace morass::dsp
         deeper the gain reduction is, so quick syllables recover fast while
         sustained loud passages release smoothly (less pumping).
 
+      - **Opto**: the gentle kind. It weighs the voice's level over about 10 ms, as an
+        ear does, instead of chasing every peak, bends over a knee twice as wide, and
+        lets go in two stages: half at the release time, half five times slower. At the
+        same threshold it takes off a little more than Fast on a steady voice, so set it
+        by the meter; at the same amount taken off, consonants fare alike in both.
+
     Detection is per-channel (independent), which is what makes Mid/Side mode
     behave differently from L/R. Make-up gain is applied by the host chain, not here.
 */
@@ -30,6 +36,8 @@ public:
         const auto numCh = (int) spec.numChannels;
 
         env.assign ((size_t) numCh, 0.0f);
+        slowEnv.assign ((size_t) numCh, 0.0f);
+        power.assign ((size_t) numCh, 0.0f);
         channelPtrs.resize ((size_t) numCh);
 
         maxLookaheadSamples = (int) std::ceil (0.011 * sampleRate); // 11 ms ceiling
@@ -46,6 +54,8 @@ public:
     void reset()
     {
         std::fill (env.begin(), env.end(), 0.0f);
+        std::fill (slowEnv.begin(), slowEnv.end(), 0.0f);
+        std::fill (power.begin(), power.end(), 0.0f);
         for (auto& line : delay)
             std::fill (line.begin(), line.end(), 0.0f);
         writePos = 0;
@@ -56,6 +66,7 @@ public:
     void setRatio       (float r)   { ratio = juce::jmax (1.0f, r); }
     void setAttackMs    (float ms)  { attackMs = juce::jmax (0.01f, ms); }
     void setReleaseMs   (float ms)  { releaseMs = juce::jmax (1.0f, ms); }
+    void setOpto        (bool o)    { opto = o; }
 
     void setLookaheadMs (float ms)
     {
@@ -77,7 +88,10 @@ public:
 
         const float attackCoeff = std::exp (-1.0f / (attackMs * 0.001f * (float) sampleRate));
         const float slope = 1.0f / ratio - 1.0f; // <= 0
-        constexpr float kneeDb = 6.0f;
+        const float kneeDb = opto ? 12.0f : 6.0f;
+        const float weigh = std::exp (-1.0f / (0.010f * (float) sampleRate));
+        const float releaseCoeff     = std::exp (-1.0f / (releaseMs * 0.001f * (float) sampleRate));
+        const float slowReleaseCoeff = std::exp (-1.0f / (releaseMs * 0.005f * (float) sampleRate));
 
         // Lookahead changed? Start a short crossfade from the old delay tap to the
         // new one, so the read position never jumps abruptly (which would click).
@@ -99,7 +113,11 @@ public:
                 const float in = data[n];
 
                 // --- Gain computer on the look-ahead (current) sample. -------
-                const float levelDb = juce::Decibels::gainToDecibels (std::abs (in), -100.0f);
+                float& p = power[(size_t) ch];
+                p = weigh * p + (1.0f - weigh) * in * in;
+                // A voice's peaks stand about 9 dB over its weighed level, so the threshold means much the same in both.
+                const float levelDb = opto ? 4.342945f * std::log (p + 1.0e-10f) + 9.0f
+                                           : juce::Decibels::gainToDecibels (std::abs (in), -100.0f);
                 const float over = levelDb - thresholdDb;
 
                 float desiredGrDb; // <= 0
@@ -113,8 +131,15 @@ public:
 
                 // --- Ballistics with program-dependent release. --------------
                 float& e = env[(size_t) ch];
+                float& e2 = slowEnv[(size_t) ch];
                 float coeff;
-                if (desiredGrDb < e)
+                if (opto)
+                {
+                    coeff = desiredGrDb < e ? attackCoeff : releaseCoeff;
+                    const float slowCoeff = desiredGrDb < e2 ? attackCoeff : slowReleaseCoeff;
+                    e2 = slowCoeff * e2 + (1.0f - slowCoeff) * desiredGrDb;
+                }
+                else if (desiredGrDb < e)
                 {
                     coeff = attackCoeff;
                 }
@@ -126,7 +151,9 @@ public:
                 }
                 e = coeff * e + (1.0f - coeff) * desiredGrDb;
 
-                const float gain = juce::Decibels::decibelsToGain (e);
+                if (! opto)
+                    e2 = e;     // so a change of type starts from where the gain is
+                const float gain = juce::Decibels::decibelsToGain (0.5f * (e + e2));
 
                 // --- Apply gain to the (possibly crossfading) delayed signal. -
                 float delayed = (lookaheadSamples == 0) ? in
@@ -156,6 +183,7 @@ private:
     float attackMs    = 10.0f;
     float releaseMs   = 120.0f;
     float lookaheadMs = 0.0f;
+    bool  opto = false;
 
     int maxLookaheadSamples = 0;
     int lookaheadSamples    = 0;    // currently-applied delay tap
@@ -164,7 +192,7 @@ private:
     int delayLen = 1;
     int writePos = 0;
 
-    std::vector<float> env;
+    std::vector<float> env, slowEnv, power;
     std::vector<std::vector<float>> delay;
     std::vector<float*> channelPtrs;
 };
