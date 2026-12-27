@@ -412,6 +412,41 @@ int main()
             check (std::abs (dc / (double) w.size()) < 2.0e-3, "warm saturation should leave no offset");
         }
 
+        // Depth: reflections within a tenth of a second, then nothing; no low end; silent at 0.
+        {
+            auto s = flat(); auto on = s; on.depthAmount = 1.0f;
+            const int start = 40 * blockSize;   // run() keeps the second half, so the burst starts it
+            auto burst = [&] (int t) { return t >= start && t < start + (int) (0.004 * sampleRate) ? (float) tone (1000, 0.5, t) : 0.0f; };
+            const auto dry = run (s, burst, 80), wet = run (on, burst, 80);
+            auto energy = [&] (double fromMs, double toMs)
+            {
+                double e = 0.0;
+                for (size_t n = (size_t) (fromMs * 0.001 * sampleRate); n < std::min (wet.size(), (size_t) (toMs * 0.001 * sampleRate)); ++n)
+                    e += (double) (wet[n] - dry[n]) * (wet[n] - dry[n]);
+                return e;
+            };
+            check (energy (0, 10) < 1e-6, "depth should wait for the first reflection");
+            check (energy (10, 80) > 0.05, "depth should be heard, got " + juce::String (energy (10, 80), 3));
+            check (energy (150, 400) < 0.001 * energy (10, 80), "depth should leave no tail");
+            auto bass = [&] (int t) { return (float) tone (80, 0.3, t); };
+            check (std::abs (levelAt (run (on, bass, 160), 80) - levelAt (run (s, bass, 160), 80)) < 1.2, "depth should keep out of the low end");
+        }
+
+        // Reverb Low Cut and Duck: less low end in the wet signal, less of it under a voice than after one.
+        {
+            auto s = flat(); s.reverbMix = 1.0f; s.reverbSize = 0.5f; s.reverbDamping = 0.5f;
+            auto cut = s; cut.reverbLowCut = 400.0f;
+            auto both = [&] (int t) { return (float) (tone (110, 0.2, t) + tone (1500, 0.2, t)); };
+            const auto a = run (s, both, 300), b = run (cut, both, 300);
+            check (levelAt (a, 110) - levelAt (b, 110) > 12.0, "reverb low cut should thin the low end");
+            check (std::abs (levelAt (a, 1500) - levelAt (b, 1500)) < 1.5, "reverb low cut should leave the middle");
+            auto duck = s; duck.reverbDuck = 1.0f;
+            auto voice = [&] (int t) { return (float) tone (700, 0.4, t); };
+            check (levelAt (run (s, voice, 300), 700) - levelAt (run (duck, voice, 300), 700) > 6.0, "reverb duck should hold the reverb down under a voice");
+            auto faint = [&] (int t) { return (float) tone (700, 0.005, t); };
+            check (std::abs (levelAt (run (s, faint, 300), 700) - levelAt (run (duck, faint, 300), 700)) < 0.3, "reverb duck should leave a near silent passage alone");
+        }
+
         // Echo: nothing until its time has passed, then a repeat, and it dies away.
         {
             morass::VocalChain chain;

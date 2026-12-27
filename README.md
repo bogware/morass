@@ -6,7 +6,7 @@
 
 ### A studio vocal channel strip for Logic Pro and every major DAW.
 
-Turn a raw vocal take into a polished, mix-ready sound — **one plugin, one screen, 150 presets.**
+Turn a raw vocal take into a polished, mix-ready sound — **one plugin, one screen, 152 presets.**
 
 [![Build](https://github.com/bogware/morass/actions/workflows/build.yml/badge.svg)](https://github.com/bogware/morass/actions/workflows/build.yml)
 ![Formats](https://img.shields.io/badge/formats-AU_AUv3_VST3_Standalone-2b6cb0)
@@ -32,14 +32,16 @@ runs on macOS (Intel + Apple Silicon), Windows and Linux.
 
 ### Highlights
 
-- **150 factory presets** across 15 genre/utility categories — a starting point for pop,
+- **152 factory presets** across 15 genre/utility categories — a starting point for pop,
   rock, hip-hop, R&B, podcast/VO and more, one click away.
 - **Full chain in signal order:** input trim → noise gate → hiss-killer → high-pass → ride →
   mic modeling → 4-band EQ (with optional *dynamic* bells) → smooth → lookahead compressor →
-  peak catch → de-esser → air exciter → saturation → doubler → echo → reverb → output trim.
+  peak catch → de-esser → air exciter → saturation → doubler → depth → echo → reverb → output trim.
 - **Radio-vocal stages** — **Smooth** turns nasal and harsh build-ups down only while they last,
   **Peak Catch** gives a dense, even level, **Warm** saturation thickens without edge, and the
   **Echo** ducks under the words. Start from *Radio Rap Lead* or *Radio Sung Lead*.
+- **Depth** — a close room made of early reflections alone, plus a reverb with its own low cut and
+  ducking, so a voice has space behind it and nothing on top of it. Start from *Studio Rap Lead*.
 - **Ride and Opto** — a slow hand on the fader and a soft, two-stage compressor, so a voice can be
   held without being squeezed. Start from the *Golden Age* presets for early-nineties rap.
 - **Mic modeling** — make an SM7B sound like a U87 (10 modeled mics).
@@ -161,7 +163,7 @@ presets are just stored snapshots of these parameters.
         │ Tilt · Low Shelf · Mud · Presence    │                 (lookahead)
         │ · Air Shelf  (Mud/Presence dynamic)  │
         └──────────────────────────────────────┘
-     ─▶ Air Exciter ─▶ Saturation ─▶ Doubler ─▶ Echo ─▶ Reverb ─▶ Output Gain ─▶ out
+     ─▶ Air Exciter ─▶ Saturation ─▶ Doubler ─▶ Depth ─▶ Echo ─▶ Reverb ─▶ Output Gain ─▶ out
 ```
 
 In **Mid/Side** mode the EQ, compressor and de-esser run on the Mid and Side channels

@@ -50,6 +50,7 @@ void VocalChain::prepare (const juce::dsp::ProcessSpec& spec)
     rider.prepare (spec);
     smoother.prepare (spec);
     peakCatcher.prepare (spec);
+    depth.prepare (spec);
     echo.prepare (spec);
     reverb.prepare (spec);
 
@@ -102,6 +103,7 @@ void VocalChain::reset()
     rider.reset();
     smoother.reset();
     peakCatcher.reset();
+    depth.reset();
     echo.reset();
     reverb.reset();
 
@@ -192,10 +194,12 @@ void VocalChain::setSettings (const ChainSettings& newSettings)
     smoother.setAmount (settings.smoothAmount);
     peakCatcher.setAmount (settings.peakAmount);
     saturator.setWarm (settings.satType == 1);
+    depth.setAmount (settings.depthAmount);
     echo.setParameters (settings.echoMix, settings.echoTimeMs, settings.echoFeedback);
 
     reverb.setParameters (settings.reverbMix, settings.reverbSize, settings.reverbDamping,
                           settings.reverbWidth, settings.reverbPredelayMs, settings.reverbAlgo);
+    reverb.setShape (settings.reverbLowCut, settings.reverbDuck);
 }
 
 void VocalChain::updateFilterCoefficients()
@@ -331,6 +335,7 @@ void VocalChain::process (juce::dsp::AudioBlock<float> block)
     exciter.process (block);
     processSaturation (block);
     doubler.process (block);
+    depth.process (block);
     echo.process (block);
 
     reverb.process (block);

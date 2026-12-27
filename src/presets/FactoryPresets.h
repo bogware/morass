@@ -725,6 +725,29 @@ inline std::vector<Preset> getFactoryPresets()
            { satMix, 30 }, { osQuality, 2 }, { reverbAlgo, 1 }, { reverbMix, 13 }, { reverbSize, 55 },
            { reverbDamping, 50 }, { reverbPredelay, 35 }, { echoMix, 8 }, { echoTime, 380 }, { echoFeedback, 20 } });
 
+    // Depth: the golden-age voice with a studio round it. A close room, a plate kept out of the low end and held
+    // down under the words, and an eighth-note echo (316 ms is 95 BPM: 30000 / tempo) for the ends of lines.
+    // Together about 10 dB under a lead and 8 dB under a hook.
+    add ("Studio Rap Lead", "Chart / Trending", { "rap", "radio", "depth", "wet", "lead" },
+         "Clean and close, but with real space behind it: room, plate and a tucked echo that never sit on the words.",
+         { { hpFreq, 75 }, { rideAmount, 80 }, { rideLevel, -22 }, { lowShelfFreq, 170 }, { lowShelfGain, 1.5f },
+           { lowMidFreq, 400 }, { lowMidGain, -1.5f }, { presenceFreq, 3000 }, { presenceQ, 0.5f }, { presenceGain, 1 },
+           { airFreq, 9000 }, { airGain, 2.5f }, { smoothAmount, 60 }, { compType, 1 }, { compThresh, -14 },
+           { compRatio, 3.5f }, { compAttack, 15 }, { compRelease, 90 }, { compMakeup, 3 }, { peakAmount, 35 },
+           { deEssFreq, 6500 }, { deEssThresh, -33 }, { deEssAmount, 60 }, { satType, 1 }, { satDrive, 18 },
+           { satMix, 25 }, { osQuality, 2 }, { depthAmount, 45 }, { echoMix, 32 }, { echoTime, 316 }, { echoFeedback, 18 },
+           { reverbAlgo, 1 }, { reverbMix, 20 }, { reverbSize, 45 }, { reverbDamping, 55 }, { reverbPredelay, 39 },
+           { reverbLowCut, 300 }, { reverbDuck, 40 } });
+    add ("Studio Rap Hook", "Chart / Trending", { "rap", "radio", "depth", "wet", "hook" },
+         "The hook to go with it: thinner, wider and further back, so the lead steps forward when it returns.",
+         { { hpFreq, 95 }, { rideAmount, 85 }, { rideLevel, -22 }, { lowMidFreq, 400 }, { lowMidGain, -2 },
+           { presenceFreq, 3000 }, { presenceQ, 0.5f }, { presenceGain, 1 }, { airFreq, 9000 }, { airGain, 3 },
+           { smoothAmount, 60 }, { compType, 1 }, { compThresh, -16 }, { compRatio, 4 }, { compAttack, 12 },
+           { compRelease, 100 }, { compMakeup, 4 }, { peakAmount, 40 }, { deEssFreq, 6000 }, { deEssThresh, -34 },
+           { deEssAmount, 65 }, { satType, 1 }, { satDrive, 22 }, { satMix, 30 }, { osQuality, 2 }, { depthAmount, 55 },
+           { echoMix, 32 }, { echoTime, 316 }, { echoFeedback, 25 }, { reverbAlgo, 1 }, { reverbMix, 27 },
+           { reverbSize, 58 }, { reverbDamping, 50 }, { reverbPredelay, 39 }, { reverbLowCut, 320 }, { reverbDuck, 35 } });
+
     // --- Golden age: rap records of the early and middle nineties. ---------------
     // Set by the figures engineers give in print: a gentle leveller taking 3 to 6 dB, a quick stage only about
     // 2 dB off the peaks, consonants left alone, next to no reverb. The two leads differ only in tone.

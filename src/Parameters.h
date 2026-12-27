@@ -95,6 +95,9 @@ namespace morass::id
     inline constexpr auto echoMix       = "echoMix";
     inline constexpr auto echoTime      = "echoTime";
     inline constexpr auto echoFeedback  = "echoFeedback";
+    inline constexpr auto depthAmount   = "depthAmount";
+    inline constexpr auto reverbLowCut  = "reverbLowCut";
+    inline constexpr auto reverbDuck    = "reverbDuck";
 
     // Mic catalogue names — MUST stay in sync with morass::dsp::getMicModels()
     // (kept here as a plain list so Parameters.h has no DSP dependency).
@@ -226,6 +229,9 @@ namespace morass
         addFloat (id::echoMix,      "Echo Mix",      NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, pct);
         addFloat (id::echoTime,     "Echo Time",     NormalisableRange<float> (40.0f, 800.0f, 1.0f, 0.6f), 300.0f, ms);
         addFloat (id::echoFeedback, "Echo Feedback", NormalisableRange<float> (0.0f, 70.0f, 0.1f), 20.0f, pct);
+        addFloat (id::depthAmount,  "Depth",         NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, pct);
+        addFloat (id::reverbLowCut, "Reverb Low Cut", NormalisableRange<float> (20.0f, 800.0f, 1.0f, 0.4f), 20.0f, hz);
+        addFloat (id::reverbDuck,   "Reverb Duck",   NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, pct);
 
         // ---- Global / quality ------------------------------------------------
         layout.add (std::make_unique<AudioParameterChoice> (

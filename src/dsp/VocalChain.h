@@ -12,6 +12,7 @@
 #include "dsp/Rider.h"
 #include "dsp/Smoother.h"
 #include "dsp/PeakCatcher.h"
+#include "dsp/Depth.h"
 #include "dsp/Echo.h"
 #include <atomic>
 #include <memory>
@@ -89,13 +90,14 @@ struct ChainSettings
     float peakAmount    = 0.0f;                 // 0..1
     int   satType       = 0;                    // 0 Classic, 1 Warm
     float echoMix = 0.0f, echoTimeMs = 300.0f, echoFeedback = 0.2f;  // mix and feedback 0..1
+    float depthAmount = 0.0f, reverbLowCut = 20.0f, reverbDuck = 0.0f;  // amounts 0..1, low cut in Hz (20 is off)
 };
 
 /**
     The full vocal-processing chain:
 
         Input Gain → High-Pass → Ride → EQ (4 bands) → Smooth → Compressor (Fast or Opto)
-                   → Peak Catch → De-Esser → Saturation → Doubler → Echo → Reverb → Output Gain
+                   → Peak Catch → De-Esser → Saturation → Doubler → Depth → Echo → Reverb → Output Gain
 */
 class VocalChain
 {
@@ -156,6 +158,7 @@ private:
     dsp::Rider rider;
     dsp::Smoother smoother;
     dsp::PeakCatcher peakCatcher;
+    dsp::Depth depth;
     dsp::Echo echo;
     dsp::ReverbEngine reverb;
 

@@ -58,8 +58,9 @@ parameters and translates them into a settings snapshot. This means:
 | Exciter | `morass::dsp::Exciter` — high-passed `tanh` harmonics for air/sheen |
 | Saturation | `morass::dsp::Saturator` — `tanh` soft-clip with parallel mix (**Classic**), or level-true, biased and kept out of the top octaves (**Warm**), optionally **oversampled** (2×/4×, `juce::dsp::Oversampling`) |
 | Doubler | `morass::dsp::Doubler` — LFO-modulated dual short-delay stereo widener |
+| Depth | `morass::dsp::Depth` — six early reflections a side, 11–71 ms, band-limited to 260 Hz–5.2 kHz and diffused by two short all-passes; no feedback path longer than 8 ms, so no tail |
 | Echo | `morass::dsp::Echo` — dark, crossed stereo repeats, ducked by the voice |
-| Reverb | `morass::dsp::ReverbEngine` — selectable Room/Plate (Freeverb voicings) or **Hall** (`FdnReverb`, 4-line feedback delay network), with pre-delay |
+| Reverb | `morass::dsp::ReverbEngine` — selectable Room/Plate (Freeverb voicings) or **Hall** (`FdnReverb`, 4-line feedback delay network), with pre-delay, a low cut on the wet feed and ducking by the dry voice |
 | Output gain | `juce::dsp::Gain` |
 
 The clean-up (gate, hiss) and mic profile run in L/R before the M/S section; the

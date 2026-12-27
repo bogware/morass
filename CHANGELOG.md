@@ -34,6 +34,13 @@ First public release — a hardening and accuracy pass ahead of open-sourcing.
 - `COMPANY_WEBSITE` now points at the repository instead of `example.com`.
 
 ### Added
+- **Depth** (`depthAmount`): the close room round a voice, as early reflections only,
+  over within a tenth of a second. Body and width without a tail over the words.
+- **Reverb Low Cut** (`reverbLowCut`) keeps the voice's low end out of the reverb, and
+  **Reverb Duck** (`reverbDuck`) holds it down while the voice speaks, so it blooms at
+  the ends of lines.
+- Presets *Studio Rap Lead* and *Studio Rap Hook*: the golden-age voice with a studio
+  round it, about 10 dB and 8 dB of space under the words.
 - **Ride** (`rideAmount`, `rideLevel`): a slow hand on the fader before the EQ and
   the compressor. It evens out loud and quiet phrases over about half a second, holds
   still in the gaps, and leaves the compressor only syllables to deal with.

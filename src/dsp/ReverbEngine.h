@@ -129,6 +129,9 @@ public:
         ppos = 0;
 
         dryBuffer.setSize (numChannels, (int) spec.maximumBlockSize);
+        lowCutState.assign ((size_t) numChannels, { 0.0f, 0.0f });
+        duckAttack  = std::exp (-1.0f / (0.010f * (float) sampleRate));
+        duckRelease = std::exp (-1.0f / (0.250f * (float) sampleRate));
         reset();
     }
 
@@ -139,6 +142,18 @@ public:
         for (auto& line : predelay)
             std::fill (line.begin(), line.end(), 0.0f);
         ppos = 0;
+        for (auto& state : lowCutState)
+            state = { 0.0f, 0.0f };
+        duckEnv = 0.0f;
+    }
+
+    /** @param lowCutHz keeps the voice's low end out of the wet signal (20 is off).
+        @param duck 0..1 turns the wet signal down while the voice speaks, by up to about 10 dB. */
+    void setShape (float lowCutHz, float duck)
+    {
+        lowCutOn = lowCutHz > 20.5f;
+        lowCutCoeff = std::exp (-juce::MathConstants<float>::twoPi * lowCutHz / (float) sampleRate);
+        duckAmt = juce::jlimit (0.0f, 1.0f, duck);
     }
 
     void setParameters (float mix, float size, float damping, float width,
@@ -185,6 +200,8 @@ public:
             dryBuffer.copyFrom (ch, 0, block.getChannelPointer ((size_t) ch), numSamples);
 
         applyPredelay (block);
+        if (lowCutOn)
+            applyLowCut (block);
 
         if (algo == 2)
         {
@@ -197,6 +214,9 @@ public:
             juce::dsp::ProcessContextReplacing<float> ctx (block);
             juceReverb.process (ctx);
         }
+
+        if (duckAmt > 0.0f)
+            applyDuck (block);
 
         // Final dry/wet mix.
         for (int ch = 0; ch < numCh; ++ch)
@@ -230,6 +250,38 @@ private:
         }
     }
 
+    void applyLowCut (juce::dsp::AudioBlock<float>& block)
+    {
+        for (size_t ch = 0; ch < block.getNumChannels(); ++ch)
+        {
+            auto* data = block.getChannelPointer (ch);
+            for (size_t n = 0; n < block.getNumSamples(); ++n)
+                for (auto& state : lowCutState[ch])
+                {
+                    state = lowCutCoeff * state + (1.0f - lowCutCoeff) * data[n];
+                    if (std::abs (state) < 1.0e-20f) state = 0.0f;
+                    data[n] -= state;
+                }
+        }
+    }
+
+    /** Follows the dry voice, both sides together, so the tail doesn't wander. */
+    void applyDuck (juce::dsp::AudioBlock<float>& block)
+    {
+        const auto numCh = (int) block.getNumChannels();
+        for (int n = 0; n < (int) block.getNumSamples(); ++n)
+        {
+            float mag = 0.0f;
+            for (int ch = 0; ch < numCh; ++ch)
+                mag = juce::jmax (mag, std::abs (dryBuffer.getReadPointer (ch)[n]));
+            const float c = mag > duckEnv ? duckAttack : duckRelease;
+            duckEnv = c * duckEnv + (1.0f - c) * mag;
+            const float gain = 1.0f / (1.0f + duckAmt * 22.0f * juce::jmax (0.0f, duckEnv - 0.01f));
+            for (int ch = 0; ch < numCh; ++ch)
+                block.getChannelPointer ((size_t) ch)[n] *= gain;
+        }
+    }
+
     void applyWidth (juce::dsp::AudioBlock<float>& block)
     {
         auto* L = block.getChannelPointer (0);
@@ -255,6 +307,10 @@ private:
     int maxPredelay = 1;
     int predelaySamples = 0;
     int ppos = 0;
+
+    std::vector<std::array<float, 2>> lowCutState;
+    float lowCutCoeff = 0.0f, duckAmt = 0.0f, duckEnv = 0.0f, duckAttack = 0.0f, duckRelease = 0.0f;
+    bool lowCutOn = false;
 
     float wetMix = 0.18f;
     float widthAmt = 1.0f;

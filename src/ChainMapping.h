@@ -92,6 +92,9 @@ inline ChainSettings chainSettingsFrom (const juce::AudioProcessorValueTreeState
     s.echoMix       = raw (id::echoMix) * 0.01f;
     s.echoTimeMs    = raw (id::echoTime);
     s.echoFeedback  = raw (id::echoFeedback) * 0.01f;
+    s.depthAmount   = raw (id::depthAmount) * 0.01f;
+    s.reverbLowCut  = raw (id::reverbLowCut);
+    s.reverbDuck    = raw (id::reverbDuck) * 0.01f;
 
     return s;
 }

@@ -38,9 +38,9 @@ namespace
         { "Color & Space", {
             { "Saturation, Air & Width", { { morass::id::satType }, { morass::id::satDrive }, { morass::id::satMix },
                                { morass::id::excFreq }, { morass::id::excAmount }, { morass::id::doublerAmount } } },
-            { "Echo",        { { morass::id::echoMix }, { morass::id::echoTime }, { morass::id::echoFeedback } } },
+            { "Depth & Echo", { { morass::id::depthAmount }, { morass::id::echoMix }, { morass::id::echoTime }, { morass::id::echoFeedback } } },
             { "Reverb",      { { morass::id::reverbMix }, { morass::id::reverbSize }, { morass::id::reverbDamping },
-                               { morass::id::reverbWidth }, { morass::id::reverbPredelay } } },
+                               { morass::id::reverbWidth }, { morass::id::reverbPredelay }, { morass::id::reverbLowCut }, { morass::id::reverbDuck } } },
         } },
     };
 
@@ -92,6 +92,9 @@ namespace
             { morass::id::smoothAmount, "Turns down nasal and harsh build-ups, only while they stick out of the voice." },
             { morass::id::peakAmount,   "Catches the peaks the compressor lets through, for a dense, even radio vocal." },
             { morass::id::satType,      "Classic adds grit; Warm rounds the peaks and thickens without edge." },
+            { morass::id::depthAmount,  "The close room round the voice: early reflections only, over in a tenth of a second. Depth without wash." },
+            { morass::id::reverbLowCut, "Keeps the voice's low end out of the reverb, where it turns to mud. 20 Hz is off." },
+            { morass::id::reverbDuck,   "Turns the reverb down while the voice speaks, so it blooms at the ends of lines." },
             { morass::id::echoMix,      "Level of the echo, which ducks under the voice and rises in the gaps." },
             { morass::id::echoTime,     "Time between repeats. A quarter note is 60000 / tempo; three quarters of that is a dotted eighth." },
             { morass::id::echoFeedback, "How many repeats follow the first." },

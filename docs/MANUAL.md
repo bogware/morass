@@ -36,7 +36,7 @@ Audio passes through these stages in order:
 ```
 in → Input Gain → Noise Gate → Hiss-Killer → High-Pass → Ride → Mic Profile
    → [Mid/Side] EQ (Low / Mud / Presence / Air) → Smooth → Compressor → Peak Catch → De-Esser → [/Mid-Side]
-   → Air Exciter → Saturation → Doubler → Echo → Reverb → Output Gain → out
+   → Air Exciter → Saturation → Doubler → Depth → Echo → Reverb → Output Gain → out
 ```
 
 - **Mic Profile** is corrective EQ, applied before the creative EQ.
@@ -78,8 +78,8 @@ in → Input Gain → Noise Gate → Hiss-Killer → High-Pass → Ride → Mic 
 | **Compressor** | Type (*Fast* chases peaks, *Opto* follows the voice's level), Threshold, Ratio, Attack, Release, Makeup, Lookahead, Peak Catch (turns down and rounds the peaks the compressor lets through) |
 | **De-Esser & Smooth** | Freq, Threshold, Amount, Smooth (turns down nasal and harsh build-ups while they last) |
 | **Saturation, Air & Width** | Sat Type (*Classic* for grit, *Warm* for thickness without edge), Drive, Mix, Exciter Freq, Exciter, Doubler |
-| **Echo** | Mix, Time, Feedback (ducks under the voice, rises in the gaps) |
-| **Reverb** | Mix, Size, Damping, Width, Predelay |
+| **Depth & Echo** | Depth (the close room: early reflections, no tail), Mix, Time, Feedback (ducks under the voice, rises in the gaps) |
+| **Reverb** | Mix, Size, Damping, Width, Predelay, Low Cut (keeps the low end out of the tail), Duck (holds the tail down while the voice speaks) |
 | **Output** | Output Gain |
 
 Every control has a tooltip; hover for a plain-English description. The value
@@ -122,7 +122,7 @@ harshness only when it actually spikes.
 
 ## 7. Presets
 
-150 factory presets across 15 categories (Pop, Rock, Hip-Hop, R&B/Soul,
+152 factory presets across 15 categories (Pop, Rock, Hip-Hop, R&B/Soul,
 Electronic, Country, Acoustic/Folk, Jazz, Podcast/VO, Lo-Fi/Vintage, Creative FX,
 Utility, Chart/Trending, Studio/Console, Golden Age). Start from one close to your source and
 tweak.
