@@ -398,6 +398,25 @@ int main()
                    "peak catch should bring spikes down more than the voice, got " + juce::String (peakDown, 1) + " and " + juce::String (bodyDown, 1));
         }
 
+        // Peak Catch: the first word after silence comes in as it was spoken, even with a breath ahead of it. Before the
+        // voice's level was learnt, it was pushed down by up to 18 dB and came back over a third of a second.
+        for (double breath : { 0.0, 0.006 })
+        {
+            const int blocks = 160, word = (blocks / 2) * blockSize, breathAt = word - (int) (0.2 * sampleRate);
+            auto entry = [&] (int t) { return (float) (t >= word ? tone (300, 0.4, t) : t >= breathAt ? tone (300, breath, t) : 0.0); };
+            auto s = flat(); auto on = s; on.peakAmount = 0.5f;
+            const auto a = run (s, entry, blocks), b = run (on, entry, blocks);
+            double worst = 0.0;
+            const size_t step = (size_t) (0.01 * sampleRate);
+            for (size_t n = 0; n + step < std::min (a.size(), (size_t) (0.4 * sampleRate)); n += step)
+            {
+                double ea = 1.0e-12, eb = 1.0e-12;
+                for (size_t i = n; i < n + step; ++i) { ea += (double) a[i] * a[i]; eb += (double) b[i] * b[i]; }
+                worst = std::max (worst, 10.0 * std::log10 (ea / eb));
+            }
+            check (worst < 2.0, "peak catch should let a first word in at its own level, but took " + juce::String (worst, 1) + " dB off it");
+        }
+
         // Warm: quiet sound keeps its level (Classic lifts it), even harmonics appear, S sounds stay clean.
         {
             auto s = flat(); s.satMix = 1.0f; s.satDrive = 0.5f; auto warm = s; warm.satType = 1;

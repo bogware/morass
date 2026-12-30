@@ -9,6 +9,11 @@ All notable changes to Morass are documented here. The format is based on
 First public release — a hardening and accuracy pass ahead of open-sourcing.
 
 ### Fixed
+- **Peak Catch no longer fades a first word in.** It measures peaks against the
+  voice's own running level, and it took that level from the first instant of sound,
+  so the first word after silence stood far over it, was pushed down by up to 18 dB
+  and came back over a third of a second. It now listens to a quarter of a second of
+  voice before it catches anything, and starts again if a breath came first.
 - **Real-time safety:** `setLatencySamples()` is no longer called from the audio
   thread (it takes a lock and notifies host listeners); the update is deferred to
   the message thread. Oversized host buffers are processed in prepared-size
