@@ -34,7 +34,7 @@ Rescan plugins in your DAW (or restart it) and Morass appears under **Morass Aud
 Audio passes through these stages in order:
 
 ```
-in → Input Gain → Noise Gate → Hiss-Killer → High-Pass → Ride → Mic Profile
+in → Input Gain → Noise Gate → Hiss-Killer → High-Pass → Ride → Mic Profile → Steady
    → [Mid/Side] EQ (Low / Mud / Presence / Air) → Smooth → Compressor → Peak Catch → De-Esser → [/Mid-Side]
    → Air Exciter → Saturation → Doubler → Depth → Echo → Reverb → Output Gain → out
 ```
@@ -76,7 +76,7 @@ in → Input Gain → Noise Gate → Hiss-Killer → High-Pass → Ride → Mic 
 | **Clean Up** | Mic Amount, Gate Thr, Gate Range, Hiss Freq, Hiss Thr, Hiss Amount |
 | **EQ** | Tilt (± dB about 1 kHz, before the bands), Low (freq/gain), Mud (freq/gain/Q + Dyn thr/range), Presence (freq/gain/Q + Dyn thr/range), Air (freq/gain) |
 | **Compressor** | Type (*Fast* chases peaks, *Opto* follows the voice's level), Threshold, Ratio, Attack, Release, Makeup, Lookahead, Peak Catch (turns down and rounds the peaks the compressor lets through) |
-| **De-Esser & Smooth** | Freq, Threshold, Amount, Smooth (turns down nasal and harsh build-ups while they last) |
+| **De-Esser, Steady & Smooth** | Freq, Threshold, Amount, Steady (holds the low end still while the voice moves on and off the microphone), Smooth (turns down nasal and harsh build-ups while they last) |
 | **Saturation, Air & Width** | Sat Type (*Classic* for grit, *Warm* for thickness without edge), Drive, Mix, Exciter Freq, Exciter, Doubler |
 | **Depth & Echo** | Depth (the close room: early reflections, no tail), Mix, Time, Feedback (ducks under the voice, rises in the gaps) |
 | **Reverb** | Mix, Size, Damping, Width, Predelay, Low Cut (keeps the low end out of the tail), Duck (holds the tail down while the voice speaks) |
@@ -122,7 +122,7 @@ harshness only when it actually spikes.
 
 ## 7. Presets
 
-152 factory presets across 15 categories (Pop, Rock, Hip-Hop, R&B/Soul,
+155 factory presets across 15 categories (Pop, Rock, Hip-Hop, R&B/Soul,
 Electronic, Country, Acoustic/Folk, Jazz, Podcast/VO, Lo-Fi/Vintage, Creative FX,
 Utility, Chart/Trending, Studio/Console, Golden Age). Start from one close to your source and
 tweak.

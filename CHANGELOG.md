@@ -9,6 +9,8 @@ All notable changes to Morass are documented here. The format is based on
 First public release — a hardening and accuracy pass ahead of open-sourcing.
 
 ### Fixed
+- **The SM7B's curve in Mic Source and Mic Target** was up to 6 dB away from Shure's own
+  published one. It is now within 1.4 dB of it from 50 Hz to 18 kHz (0.5 dB typical).
 - **Peak Catch no longer fades a first word in.** It measures peaks against the
   voice's own running level, and it took that level from the first instant of sound,
   so the first word after silence stood far over it, was pushed down by up to 18 dB
@@ -44,6 +46,11 @@ First public release — a hardening and accuracy pass ahead of open-sourcing.
 - **Reverb Low Cut** (`reverbLowCut`) keeps the voice's low end out of the reverb, and
   **Reverb Duck** (`reverbDuck`) holds it down while the voice speaks, so it blooms at
   the ends of lines.
+- **Steady**: holds the low end of a voice at its usual balance against the rest of it,
+  up or down, so a singer who leans in and out of a close microphone doesn't boom on one
+  line and go thin on the next.
+- Presets *SM7B Rap Lead*, *SM7B Sung Hook* and *SM7B Harmony Stack*, set on real takes from
+  a Shure SM7B.
 - Presets *Studio Rap Lead* and *Studio Rap Hook*: the golden-age voice with a studio
   round it, about 10 dB and 8 dB of space under the words.
 - **Ride** (`rideAmount`, `rideLevel`): a slow hand on the fader before the EQ and

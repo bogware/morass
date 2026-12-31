@@ -48,6 +48,7 @@ void VocalChain::prepare (const juce::dsp::ProcessSpec& spec)
     saturator.prepare (spec);
     doubler.prepare (spec);
     rider.prepare (spec);
+    steady.prepare (spec);
     smoother.prepare (spec);
     peakCatcher.prepare (spec);
     depth.prepare (spec);
@@ -101,6 +102,7 @@ void VocalChain::reset()
     saturator.reset();
     doubler.reset();
     rider.reset();
+    steady.reset();
     smoother.reset();
     peakCatcher.reset();
     depth.reset();
@@ -191,6 +193,7 @@ void VocalChain::setSettings (const ChainSettings& newSettings)
     rider.setAmount (settings.rideAmount);
     rider.setLevelDb (settings.rideLevelDb);
     compressor.setOpto (settings.compOpto);
+    steady.setAmount (settings.steadyAmount);
     smoother.setAmount (settings.smoothAmount);
     peakCatcher.setAmount (settings.peakAmount);
     saturator.setWarm (settings.satType == 1);
@@ -263,6 +266,9 @@ void VocalChain::process (juce::dsp::AudioBlock<float> block)
 
     // Mic modeling (corrective EQ) before the creative EQ shaping.
     micProfile.process (block);
+
+    // The low end is held still before the EQ sets how much of it there should be.
+    steady.process (block);
 
     // Mid/Side encode: HP/EQ/comp/de-ess then run in the M/S domain.
     const bool ms = settings.midSide && block.getNumChannels() == 2;

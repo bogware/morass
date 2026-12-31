@@ -89,6 +89,7 @@ namespace morass::id
     inline constexpr auto rideAmount    = "rideAmount";
     inline constexpr auto rideLevel     = "rideLevel";
     inline constexpr auto compType      = "compType";
+    inline constexpr auto steadyAmount  = "steadyAmount";
     inline constexpr auto smoothAmount  = "smoothAmount";
     inline constexpr auto peakAmount    = "peakAmount";
     inline constexpr auto satType       = "satType";
@@ -222,6 +223,7 @@ namespace morass
         addFloat (id::rideLevel,     "Ride Level", NormalisableRange<float> (-36.0f, -10.0f, 0.1f), -22.0f, dB);
         layout.add (std::make_unique<AudioParameterChoice> (
             ParameterID { id::compType, 1 }, "Comp Type", StringArray { "Fast", "Opto" }, 0));
+        addFloat (id::steadyAmount,  "Steady",  NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, pct);
         addFloat (id::smoothAmount,  "Smooth",  NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, pct);
         addFloat (id::peakAmount,    "Peak Catch", NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, pct);
         layout.add (std::make_unique<AudioParameterChoice> (

@@ -748,6 +748,41 @@ inline std::vector<Preset> getFactoryPresets()
            { echoMix, 32 }, { echoTime, 316 }, { echoFeedback, 25 }, { reverbAlgo, 1 }, { reverbMix, 27 },
            { reverbSize, 58 }, { reverbDamping, 50 }, { reverbPredelay, 39 }, { reverbLowCut, 320 }, { reverbDuck, 35 } });
 
+    // A Shure SM7B, close to the mouth. It takes less compression than people give it: what it needs is its own dull top
+    // and heavy bottom undone (Mic Source), and the boom that comes and goes with every lean of the head held still
+    // (Steady), before anything else touches it. Then a slow, light compressor and an open top. 390 ms is 77 BPM.
+    add ("SM7B Rap Lead", "Chart / Trending", { "sm7b", "rap", "radio", "depth", "lead" },
+         "For a close Shure SM7B: its dull top opened, its boom held still, and only light, slow compression.",
+         { { micSource, 1 }, { micAmount, 85 }, { steadyAmount, 90 }, { hpFreq, 78 }, { rideAmount, 90 }, { rideLevel, -22 },
+           { lowShelfFreq, 150 }, { lowShelfGain, 0 }, { lowMidFreq, 330 }, { lowMidQ, 0.8f }, { lowMidGain, -2.5f },
+           { presenceFreq, 3800 }, { presenceQ, 0.6f }, { presenceGain, 1 }, { airFreq, 10500 }, { airGain, 6 },
+           { smoothAmount, 75 }, { compType, 1 }, { compThresh, -15 }, { compRatio, 2.3f }, { compAttack, 18 },
+           { compRelease, 140 }, { compMakeup, 2.5f }, { peakAmount, 30 }, { deEssFreq, 6800 }, { deEssThresh, -33 },
+           { deEssAmount, 65 }, { satType, 1 }, { satDrive, 14 }, { satMix, 22 }, { excFreq, 9000 }, { excAmount, 14 },
+           { osQuality, 2 }, { depthAmount, 38 }, { echoMix, 22 }, { echoTime, 390 }, { echoFeedback, 16 },
+           { reverbAlgo, 1 }, { reverbMix, 17 }, { reverbSize, 48 }, { reverbDamping, 50 }, { reverbPredelay, 49 },
+           { reverbLowCut, 320 }, { reverbDuck, 45 } });
+    add ("SM7B Sung Hook", "Chart / Trending", { "sm7b", "rap", "hook", "sung", "depth" },
+         "The half-sung hook on the same microphone: the bite at 2 kHz turned down, a longer plate and echo.",
+         { { micSource, 1 }, { micAmount, 85 }, { steadyAmount, 90 }, { hpFreq, 85 }, { rideAmount, 90 }, { rideLevel, -22 },
+           { lowMidFreq, 330 }, { lowMidQ, 0.8f }, { lowMidGain, -2.5f }, { presenceFreq, 2350 }, { presenceQ, 0.9f },
+           { presenceGain, -4 }, { airFreq, 10500 }, { airGain, 5 }, { smoothAmount, 75 }, { compType, 1 },
+           { compThresh, -16 }, { compRatio, 2.5f }, { compAttack, 16 }, { compRelease, 140 }, { compMakeup, 3 },
+           { peakAmount, 30 }, { deEssFreq, 6500 }, { deEssThresh, -33 }, { deEssAmount, 65 }, { satType, 1 },
+           { satDrive, 14 }, { satMix, 22 }, { excFreq, 9000 }, { excAmount, 12 }, { osQuality, 2 }, { depthAmount, 48 },
+           { echoMix, 28 }, { echoTime, 390 }, { echoFeedback, 22 }, { reverbAlgo, 1 }, { reverbMix, 24 },
+           { reverbSize, 58 }, { reverbDamping, 50 }, { reverbPredelay, 49 }, { reverbLowCut, 320 }, { reverbDuck, 38 } });
+    add ("SM7B Harmony Stack", "Chart / Trending", { "sm7b", "harmony", "stack", "backing" },
+         "For doubles and harmonies on the same microphone: thin, steady and airy, so four of them sound like one breath.",
+         { { micSource, 1 }, { micAmount, 85 }, { steadyAmount, 100 }, { hpFreq, 150 }, { rideAmount, 95 }, { rideLevel, -22 },
+           { lowMidFreq, 420 }, { lowMidQ, 0.7f }, { lowMidGain, -4 }, { presenceFreq, 2500 }, { presenceQ, 0.7f },
+           { presenceGain, -4 }, { airFreq, 10500 }, { airGain, 6 }, { smoothAmount, 80 }, { compType, 1 },
+           { compThresh, -20 }, { compRatio, 4 }, { compAttack, 8 }, { compRelease, 120 }, { compMakeup, 5 },
+           { peakAmount, 45 }, { deEssFreq, 6000 }, { deEssThresh, -35 }, { deEssAmount, 80 }, { satType, 1 },
+           { satDrive, 12 }, { satMix, 20 }, { osQuality, 2 }, { depthAmount, 60 }, { echoMix, 20 }, { echoTime, 390 },
+           { echoFeedback, 20 }, { reverbAlgo, 1 }, { reverbMix, 32 }, { reverbSize, 65 }, { reverbDamping, 45 },
+           { reverbPredelay, 30 }, { reverbLowCut, 350 }, { reverbDuck, 20 } });
+
     // --- Golden age: rap records of the early and middle nineties. ---------------
     // Set by the figures engineers give in print: a gentle leveller taking 3 to 6 dB, a quick stage only about
     // 2 dB off the peaks, consonants left alone, next to no reverb. The two leads differ only in tone.

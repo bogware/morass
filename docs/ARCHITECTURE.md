@@ -51,6 +51,7 @@ parameters and translates them into a settings snapshot. This means:
 | Mic profile | `morass::dsp::MicProfile` — applies (target mic − source mic) response, scaled by amount |
 | Ride | `morass::dsp::Rider` — slow gain towards a set speaking level (350 ms average of 200 Hz–4 kHz, at most +9/−15 dB), frozen in the gaps |
 | EQ: low shelf, mud bell, presence bell, air shelf | `juce::dsp::IIR` peak/shelf; the two bells are optionally **dynamic** (side-chain band-pass detector modulates their gain) |
+| Steady | `morass::dsp::Steady` — weighs the chest (under 230 Hz) against the body (250 Hz–1 kHz) over a few words, learns what is usual for the voice, and moves the chest towards that (at most −7/+4 dB) |
 | Smooth | `morass::dsp::Smoother` — seven bands from 720 Hz to 6.2 kHz, each held to a line measured on a finished lead vocal, relative to the voice's own 180 Hz–1 kHz body; cuts by parallel band-pass, so it is transparent at rest |
 | Compressor | `morass::dsp::VocalCompressor` — feed-forward, **lookahead** + **program-dependent release** + soft knee, per-channel detection; or **Opto**: 10 ms weighed level, 12 dB knee, two-stage release; makeup gain after |
 | Peak catch | `morass::dsp::PeakCatcher` — fast gain stage after the compressor, then rounding of spikes only a few samples wide, inside the saturation's oversampling; both relative to the voice's running level |

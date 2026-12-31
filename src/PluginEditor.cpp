@@ -31,8 +31,8 @@ namespace
             { "Compressor", { { morass::id::compType }, { morass::id::compThresh }, { morass::id::compRatio }, { morass::id::compAttack },
                               { morass::id::compRelease }, { morass::id::compMakeup }, { morass::id::compLookahead },
                               { morass::id::peakAmount } } },
-            { "De-Esser & Smooth", { { morass::id::deEssFreq }, { morass::id::deEssThresh }, { morass::id::deEssAmount },
-                              { morass::id::smoothAmount } } },
+            { "De-Esser, Steady & Smooth", { { morass::id::deEssFreq }, { morass::id::deEssThresh }, { morass::id::deEssAmount },
+                              { morass::id::steadyAmount }, { morass::id::smoothAmount } } },
             { "Output",     { { morass::id::outputGain } } },
         } },
         { "Color & Space", {
@@ -89,6 +89,7 @@ namespace
             { morass::id::rideAmount,   "A hand on the fader: slowly evens out loud and quiet phrases before the compressor, and holds still in the gaps." },
             { morass::id::rideLevel,    "The average level the ride takes the voice to." },
             { morass::id::compType,     "Fast chases peaks; Opto follows the voice's level, with a softer knee and a slow second release." },
+            { morass::id::steadyAmount, "Holds the low end still while the voice moves on and off the microphone." },
             { morass::id::smoothAmount, "Turns down nasal and harsh build-ups, only while they stick out of the voice." },
             { morass::id::peakAmount,   "Catches the peaks the compressor lets through, for a dense, even radio vocal." },
             { morass::id::satType,      "Classic adds grit; Warm rounds the peaks and thickens without edge." },

@@ -385,6 +385,40 @@ int main()
                    "opto should let go of half quickly and the rest slowly, got " + juce::String (soon, 1) + " then " + juce::String (later, 1));
         }
 
+        // Steady: a low end that swells and thins from phrase to phrase is held still, at any level; the body is left alone.
+        for (double gain : { 0.02, 0.4 })
+        {
+            const int phrase = (int) (1.5 * sampleRate);
+            auto moving = [&] (int t) { return (float) (tone (400, 0.5 * gain, t) + tone (130, ((t / phrase) % 2 ? 0.7 : 0.17) * gain, t)); };
+            auto still  = [&] (int t) { return (float) (tone (400, 0.5 * gain, t) + tone (130, 0.35 * gain, t)); };
+            auto s = flat(); auto on = s; on.steadyAmount = 1.0f;
+            const int blocks = 2 * (int) (12.0 * sampleRate / blockSize);
+            const auto a = run (s, moving, blocks), b = run (on, moving, blocks);
+            // The level of a tone in the last second of a phrase, for one thin and one boomy phrase next to each other.
+            auto at = [&] (const std::vector<float>& x, int k, double f)
+            {
+                const size_t first = (size_t) (((blocks / 2) * blockSize / phrase + 1 + k) * phrase - (blocks / 2) * blockSize) + (size_t) (0.5 * sampleRate);
+                return levelAt ({ x.begin() + (long) first, x.begin() + (long) (first + (size_t) sampleRate) }, f);
+            };
+            const double before = std::abs (at (a, 0, 130) - at (a, 1, 130)), after = std::abs (at (b, 0, 130) - at (b, 1, 130));
+            check (before > 11.0 && after < before * 0.5,
+                   "steady should halve the swing of the low end, but left " + juce::String (after, 1) + " of " + juce::String (before, 1) + " dB");
+            check (std::abs (at (a, 0, 400) - at (b, 0, 400)) < 1.0 && std::abs (at (a, 1, 400) - at (b, 1, 400)) < 1.0, "steady should leave the body of the voice alone");
+            check (std::abs (levelAt (run (s, still, blocks), 130) - levelAt (run (on, still, blocks), 130)) < 0.2, "steady should leave a steady voice alone");
+        }
+
+        // The SM7B's model follows the curve Shure publishes, and a microphone turned into itself changes nothing.
+        {
+            auto s = flat(), as = s, same = s; as.micTarget = 1; same.micSource = same.micTarget = 1;
+            for (auto [f, want] : { std::pair { 60.0, -3.7 }, { 130.0, -1.0 }, { 2000.0, 0.2 }, { 5200.0, 1.6 }, { 7300.0, -2.5 }, { 12000.0, 0.7 }, { 15000.0, -6.0 } })
+            {
+                auto sine = [&, f = f] (int t) { return (float) tone (f, 0.1, t); };
+                const double dry = levelAt (run (s, sine, 80), f);
+                check (std::abs (levelAt (run (as, sine, 80), f) - dry - want) < 1.6, "the SM7B model should be near Shure's curve at " + juce::String (f, 0) + " Hz");
+                check (std::abs (levelAt (run (same, sine, 80), f) - dry) < 0.05, "an SM7B made into an SM7B should change nothing");
+            }
+        }
+
         // Peak Catch: narrow spikes are rounded and the voice under them keeps its level, whatever the gain.
         for (double gain : { 0.03, 0.3 })
         {
